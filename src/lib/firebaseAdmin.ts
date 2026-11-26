@@ -1,3 +1,4 @@
+
 import "server-only";
 
 import {
@@ -30,4 +31,4 @@ const adminApp =
             : applicationDefault(),
       });
 
-export const adminDb = getFirestore(adminApp);
+export const adminDb = getFirestore(adminApp, "powerbunk");
