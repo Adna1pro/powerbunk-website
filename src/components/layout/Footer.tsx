@@ -35,13 +35,29 @@ export const Footer: React.FC<FooterProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/10">
           {/* Brand info (5 cols) */}
           <div className="md:col-span-5 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#FF7900] to-[#EC3299] flex items-center justify-center text-white">
-                <Zap className="w-5 h-5 fill-white" />
-              </div>
-              <span className="text-2xl sm:text-[28px] font-extrabold font-heading tracking-tight text-white">
-                Power<span className="text-[#FF7900]">Bunk</span>
-              </span>
+            <div className="flex items-center">
+              <Link
+                href="/"
+                onClick={(e) => {
+                  if (pathname === "/") {
+                    e.preventDefault();
+                    scrollTo("home");
+                  }
+                }}
+                className="group inline-flex items-center px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl bg-white shadow-md hover:shadow-lg transition-all duration-200 select-none"
+                aria-label="PowerBunk Home"
+              >
+                <img
+                  src="/logo/pb-mark.png"
+                  alt="PowerBunk Icon"
+                  className="h-7 sm:h-8 w-auto object-contain transition-transform duration-200 group-hover:scale-105 shrink-0"
+                />
+                <img
+                  src="/logo/pb-brand.png"
+                  alt="PowerBunk"
+                  className="h-6 sm:h-7 w-auto object-contain shrink-0 -ml-1 sm:-ml-1.5"
+                />
+              </Link>
             </div>
 
             <p className="text-base text-gray-300 font-normal leading-relaxed max-w-sm">
@@ -69,17 +85,17 @@ export const Footer: React.FC<FooterProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => scrollTo("features")}
-                className="text-left hover:text-white transition py-1 text-[15px]"
-              >
-                Core Features
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollTo("find-a-charger")}
+                onClick={() => scrollTo("find-charger")}
                 className="text-left hover:text-[#FF7900] transition py-1 text-[15px]"
               >
                 Find a Charger
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollTo("become-host")}
+                className="text-left hover:text-[#8522E8] transition py-1 text-[15px]"
+              >
+                Become a Host
               </button>
               <button
                 type="button"
@@ -90,21 +106,7 @@ export const Footer: React.FC<FooterProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => scrollTo("become-a-host")}
-                className="text-left hover:text-[#8522E8] transition py-1 text-[15px]"
-              >
-                Become a Host
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollTo("powerbunk-app")}
-                className="text-left hover:text-white transition py-1 text-[15px]"
-              >
-                PowerBunk App
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollTo("about")}
+                onClick={() => scrollTo("about-us")}
                 className="text-left hover:text-white transition py-1 text-[15px]"
               >
                 About Us

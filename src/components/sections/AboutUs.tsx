@@ -7,8 +7,8 @@ import { WaveDivider } from "@/components/ui/WaveDivider";
 export const AboutUs: React.FC = () => {
   return (
     <section
-      id="about"
-      className="py-16 sm:py-24 bg-[#F8F2FF]/60 scroll-mt-24 relative overflow-hidden"
+      id="about-us"
+      className="py-14 sm:py-20 bg-[#F8F2FF]/60 scroll-mt-24 relative overflow-hidden"
     >
       <div className="max-w-6xl mx-auto px-6 sm:px-8 text-center">
         {/* Purpose Pill */}
@@ -18,9 +18,9 @@ export const AboutUs: React.FC = () => {
         </div>
 
         {/* Section Heading */}
-        <h2 className="text-3xl sm:text-4xl lg:text-[48px] font-extrabold font-heading text-[#10143F] tracking-tight mb-14 max-w-3xl mx-auto leading-tight">
-          Connecting People.{" "}
-          <span className="italic text-[#FF7900]">Powering Journeys.</span>
+        <h2 className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold font-heading text-[#10143F] tracking-tight mb-12 max-w-3xl mx-auto leading-tight">
+          <span className="block">One Aggregator. Every Charger.</span>
+          <span className="block text-[#FF7900] mt-1.5 sm:mt-2">All Over Tamil Nadu.</span>
         </h2>
 
         {/* Mission and Vision Grid */}
@@ -66,7 +66,8 @@ export const AboutUs: React.FC = () => {
       </div>
 
       {/* Decorative Wave Ribbon Divider */}
-      <WaveDivider className="mt-16 sm:mt-20 -mb-16 sm:-mb-24" />
+      <WaveDivider className="mt-14 sm:mt-18 -mb-14 sm:-mb-20" />
     </section>
   );
 };
+

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowRight, CheckCircle2, Zap } from "lucide-react";
+import { ArrowRight, Zap, CheckCircle2 } from "lucide-react";
 import { WaveDivider } from "@/components/ui/WaveDivider";
 
 interface BecomeHostProps {
@@ -11,17 +11,10 @@ interface BecomeHostProps {
 export const BecomeHost: React.FC<BecomeHostProps> = ({
   onOpenHostInterest,
 }) => {
-  const benefits = [
-    "Apply from your home or business.",
-    "Share a suitable socket or EV charger.",
-    "Help EV drivers access more charging options.",
-    "Register your interest in a few simple steps.",
-  ];
-
   return (
     <section
-      id="become-a-host"
-      className="relative w-full min-h-[85vh] lg:min-h-[88vh] flex flex-col justify-between overflow-hidden pt-20 sm:pt-24 bg-[#FFF8F2] scroll-mt-24"
+      id="become-host"
+      className="relative w-full min-h-[84svh] lg:min-h-[88svh] flex flex-col justify-between overflow-hidden pt-20 sm:pt-24 bg-[#FFF8F2] scroll-mt-24"
     >
       {/* Background Graphic Image: Image 09 (Full-Width Immersive Composition) */}
       <div className="absolute inset-0 z-0">
@@ -35,42 +28,40 @@ export const BecomeHost: React.FC<BecomeHostProps> = ({
       </div>
 
       {/* Global Shared Content Container (1280px matching Hero start position) */}
-      <div className="relative z-10 max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-16 w-full my-auto py-12 lg:py-16">
+      <div className="relative z-10 max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-16 w-full my-auto py-8 sm:py-12 lg:py-14">
         {/* Shared Left Text Column (560px max-width) */}
-        <div className="max-w-[560px] text-left animate-in fade-in slide-in-from-left-4 duration-600">
+        <div className="max-w-[580px] text-left animate-in fade-in slide-in-from-left-4 duration-600">
           {/* Section Label */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFF0F8] border border-[#FFD5EC] text-xs sm:text-[13px] font-bold tracking-[0.05em] uppercase text-[#EC3299] mb-4 sm:mb-5 shadow-xs">
             <Zap className="w-3.5 h-3.5 fill-[#EC3299]" />
-            <span>HOSTING COMMUNITY</span>
+            <span>BECOME A HOST</span>
           </div>
 
           {/* Main Heading (Unified typography tokens) */}
-          <h2 className="text-[clamp(2.5rem,4vw,3.75rem)] font-extrabold font-heading tracking-[-0.035em] leading-[1.1] mb-6 sm:mb-7 text-[#10143F]">
-            Turn Your Charging Point Into an{" "}
-            <span className="text-[#FF7900] block sm:inline">Income Source.</span>
+          <h2 className="text-[clamp(2.4rem,3.8vw,3.6rem)] font-extrabold font-heading tracking-[-0.035em] leading-[1.12] mb-4 text-[#10143F]">
+            Airbnb for EV charging.{" "}
+            <span className="text-[#FF7900] block mt-1">Yes, your charger can earn too.</span>
           </h2>
 
           {/* Description */}
-          <p className="text-[clamp(1.05rem,1.35vw,1.25rem)] font-normal text-[#64748B] leading-[1.6] mb-8 sm:mb-9 font-sans">
-            Have a plug point or an EV charger? Share it with EV drivers and earn money.
+          <p className="text-[clamp(1.05rem,1.35vw,1.25rem)] font-normal text-[#64748B] leading-[1.6] mb-6 font-sans">
+            Have a charger at your home or business? List it on PowerBunk and let EV drivers find and book a place to charge.
           </p>
 
-          {/* Four Benefits (Consistent icon sizing, equal icon-to-text spacing & font size) */}
-          <div className="space-y-3.5 sm:space-y-4 mb-8 sm:mb-9 font-sans">
-            {benefits.map((benefit, idx) => (
-              <div key={idx} className="flex items-start gap-3.5 text-[17px] sm:text-[18px] text-[#10143F] font-medium leading-[1.5]">
-                <CheckCircle2 className="w-5 h-5 text-[#8522E8] shrink-0 mt-0.5" />
-                <span>{benefit}</span>
-              </div>
-            ))}
+          {/* Supporting Statement */}
+          <div className="bg-[#FFF3E8]/80 border-l-4 border-[#FF7900] p-4 rounded-r-2xl mb-8">
+            <p className="text-base sm:text-[17px] font-semibold text-[#10143F] leading-snug">
+              You have the charger. We&apos;ll connect you with people who need it.
+            </p>
           </div>
 
-          {/* Primary CTA: Only this button opens the Host Interest popup */}
-          <div>
+          {/* Primary CTA: Opens Host Interest Popup */}
+          <div id="become-host-cta" className="scroll-mt-28 sm:scroll-mt-32">
             <button
+              id="become-host-btn"
               type="button"
               onClick={onOpenHostInterest}
-              className="inline-flex items-center justify-center gap-3 px-8 sm:px-9 py-4 rounded-full bg-[#8522E8] text-white text-[17px] sm:text-[18px] font-bold hover:bg-[#741BD0] active:scale-95 transition-all shadow-xl shadow-[#8522E8]/25 group"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 sm:px-9 py-3.5 sm:py-4 rounded-full bg-[#8522E8] text-white text-[16px] sm:text-[18px] font-bold hover:bg-[#741BD0] active:scale-95 transition-all shadow-xl shadow-[#8522E8]/25 group"
             >
               <span>Become a Host</span>
               <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
@@ -84,3 +75,4 @@ export const BecomeHost: React.FC<BecomeHostProps> = ({
     </section>
   );
 };
+

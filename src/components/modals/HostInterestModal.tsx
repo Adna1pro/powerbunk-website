@@ -24,12 +24,14 @@ export const HostInterestModal: React.FC<HostInterestModalProps> = ({
   // Form fields
   const [fullName, setFullName] = useState("");
   const [mobile, setMobile] = useState("");
+  const [hostType, setHostType] = useState<"Individual" | "Commercial" | "">("");
   const [consent, setConsent] = useState(false);
 
   // Field validation errors
   const [errors, setErrors] = useState<{
     name?: string;
     phone?: string;
+    hostType?: string;
     consent?: string;
   }>({});
 
@@ -76,6 +78,7 @@ export const HostInterestModal: React.FC<HostInterestModalProps> = ({
 
     setFullName("");
     setMobile("");
+    setHostType("");
     setConsent(false);
     setErrors({});
     setSubmitError("");
@@ -94,15 +97,19 @@ export const HostInterestModal: React.FC<HostInterestModalProps> = ({
 
     const nameErr = validateFullName(fullName);
     const phoneErr = validateIndianMobile(mobile);
+    const hostTypeErr = !hostType
+      ? "Please select whether you are an Individual or Commercial host."
+      : undefined;
 
     const consentErr = !consent
       ? "Please agree to be contacted about your hosting application."
       : undefined;
 
-    if (nameErr || phoneErr || consentErr) {
+    if (nameErr || phoneErr || hostTypeErr || consentErr) {
       setErrors({
         name: nameErr || undefined,
         phone: phoneErr || undefined,
+        hostType: hostTypeErr,
         consent: consentErr,
       });
 
@@ -121,6 +128,7 @@ export const HostInterestModal: React.FC<HostInterestModalProps> = ({
         name: fullName.trim(),
         mobile: mobile.trim(),
         type: "host",
+        hostType: hostType as "Individual" | "Commercial",
         consent,
       });
 
@@ -304,6 +312,89 @@ export const HostInterestModal: React.FC<HostInterestModalProps> = ({
                     className="text-xs text-red-500 mt-1 font-medium"
                   >
                     {errors.phone}
+                  </p>
+                )}
+              </div>
+
+              {/* Host Type Selection */}
+              <div>
+                <label className="block text-sm font-semibold text-[#10143F] mb-1.5">
+                  Host Type <span className="text-red-500">*</span>
+                </label>
+
+                <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Host Type">
+                  {/* Individual Option */}
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={hostType === "Individual"}
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      setHostType("Individual");
+                      if (errors.hostType) {
+                        setErrors((prev) => ({ ...prev, hostType: undefined }));
+                      }
+                    }}
+                    className={`flex items-center justify-center gap-2.5 px-4 py-3 rounded-2xl border text-sm font-semibold transition-all disabled:opacity-60 cursor-pointer ${
+                      hostType === "Individual"
+                        ? "border-[#8522E8] bg-[#F8F2FF] text-[#8522E8] shadow-xs ring-2 ring-[#8522E8]/20"
+                        : "border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:bg-gray-50"
+                    }`}
+                  >
+                    <span
+                      className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                        hostType === "Individual"
+                          ? "border-[#8522E8] bg-[#8522E8]"
+                          : "border-gray-300 bg-white"
+                      }`}
+                    >
+                      {hostType === "Individual" && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                      )}
+                    </span>
+                    <span>Individual</span>
+                  </button>
+
+                  {/* Commercial Option */}
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={hostType === "Commercial"}
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      setHostType("Commercial");
+                      if (errors.hostType) {
+                        setErrors((prev) => ({ ...prev, hostType: undefined }));
+                      }
+                    }}
+                    className={`flex items-center justify-center gap-2.5 px-4 py-3 rounded-2xl border text-sm font-semibold transition-all disabled:opacity-60 cursor-pointer ${
+                      hostType === "Commercial"
+                        ? "border-[#8522E8] bg-[#F8F2FF] text-[#8522E8] shadow-xs ring-2 ring-[#8522E8]/20"
+                        : "border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:bg-gray-50"
+                    }`}
+                  >
+                    <span
+                      className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                        hostType === "Commercial"
+                          ? "border-[#8522E8] bg-[#8522E8]"
+                          : "border-gray-300 bg-white"
+                      }`}
+                    >
+                      {hostType === "Commercial" && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                      )}
+                    </span>
+                    <span>Commercial</span>
+                  </button>
+                </div>
+
+                {errors.hostType && (
+                  <p
+                    id="host-type-error"
+                    role="alert"
+                    className="text-xs text-red-500 mt-1.5 font-medium"
+                  >
+                    {errors.hostType}
                   </p>
                 )}
               </div>

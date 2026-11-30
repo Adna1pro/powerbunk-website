@@ -4,11 +4,9 @@ import React, { useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { Hero } from "@/components/sections/Hero";
-import { CoreFeatures } from "@/components/sections/CoreFeatures";
 import { FindChargerSection } from "@/components/sections/FindChargerSection";
-import { WhyPowerBunk } from "@/components/sections/WhyPowerBunk";
 import { BecomeHost } from "@/components/sections/BecomeHost";
-import { PowerBunkApp } from "@/components/sections/PowerBunkApp";
+import { WhyPowerBunk } from "@/components/sections/WhyPowerBunk";
 import { AboutUs } from "@/components/sections/AboutUs";
 import { FAQ } from "@/components/sections/FAQ";
 import { EarlyAccessModal } from "@/components/modals/EarlyAccessModal";
@@ -18,11 +16,18 @@ export default function HomePage() {
   const [isEarlyAccessOpen, setIsEarlyAccessOpen] = useState(false);
   const [isHostInterestOpen, setIsHostInterestOpen] = useState(false);
 
-  const scrollToFeatures = () => {
-    const el = document.getElementById("features");
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
     if (el) {
       const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      el.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
+      const rect = el.getBoundingClientRect();
+      const navbarOffset = id === "become-host-cta" ? 110 : 80;
+      const targetY = Math.max(0, window.scrollY + rect.top - navbarOffset);
+
+      window.scrollTo({
+        top: targetY,
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
     }
   };
 
@@ -31,41 +36,35 @@ export default function HomePage() {
       {/* Sticky Clean Navbar */}
       <Navbar
         onOpenEarlyAccess={() => setIsEarlyAccessOpen(true)}
-        onOpenHostInterest={() => setIsHostInterestOpen(true)}
       />
 
-      {/* Main Content: Exact Single-Page Sections in Required Order */}
+      {/* Main Content: Exact 7 Sections in Required Order */}
       <main className="flex-1">
         {/* 1. Hero — #home */}
-        <Hero onExploreFeatures={scrollToFeatures} />
+        <Hero
+          onExploreChargers={() => scrollToSection("find-charger")}
+          onBecomeHost={() => scrollToSection("become-host-cta")}
+        />
 
-        {/* 2. Core Features — #features */}
-        <CoreFeatures />
-
-        {/* 3. Find a Charger — #find-a-charger */}
+        {/* 2. Find a Charger — #find-charger */}
         <FindChargerSection />
 
-        {/* 4. Why PowerBunk? — #why-powerbunk */}
-        <WhyPowerBunk />
-
-        {/* 5. Become a Host — #become-a-host */}
+        {/* 3. Become a Host — #become-host */}
         <BecomeHost
           onOpenHostInterest={() => setIsHostInterestOpen(true)}
         />
 
-        {/* 6. Discover the PowerBunk App — #powerbunk-app */}
-        <PowerBunkApp
-          onOpenEarlyAccess={() => setIsEarlyAccessOpen(true)}
-        />
+        {/* 4. Why PowerBunk? — #why-powerbunk */}
+        <WhyPowerBunk />
 
-        {/* 7. About Us — #about */}
+        {/* 5. About Us — #about-us */}
         <AboutUs />
 
-        {/* 8. FAQ — #faq */}
+        {/* 6. FAQ — #faq */}
         <FAQ />
       </main>
 
-      {/* 9. Footer */}
+      {/* 7. Footer */}
       <Footer
         onOpenEarlyAccess={() => setIsEarlyAccessOpen(true)}
         onOpenHostInterest={() => setIsHostInterestOpen(true)}
@@ -83,3 +82,4 @@ export default function HomePage() {
     </div>
   );
 }
+

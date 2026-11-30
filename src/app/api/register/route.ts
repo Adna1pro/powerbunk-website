@@ -70,21 +70,39 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validate host type if registration is for host
+    const hostType = body.hostType;
+    if (type === "host") {
+      if (hostType !== "Individual" && hostType !== "Commercial") {
+        return NextResponse.json(
+          { error: "Please select a valid Host Type (Individual or Commercial)." },
+          { status: 400 }
+        );
+      }
+    }
+
     // Select the correct Firestore collection
     const collectionName =
       type === "early_access"
         ? "early_access"
         : "host_interests";
 
-    // Save registration to Firebase
-    await adminDb.collection(collectionName).add({
+    // Build document data for Firestore
+    const docData: Record<string, unknown> = {
       name,
       mobile,
       countryCode: "+91",
       type,
       consent,
       createdAt: FieldValue.serverTimestamp(),
-    });
+    };
+
+    if (type === "host") {
+      docData.hostType = hostType;
+    }
+
+    // Save registration to Firebase
+    await adminDb.collection(collectionName).add(docData);
 
     return NextResponse.json(
       {

@@ -5,14 +5,18 @@ import { ArrowRight } from "lucide-react";
 import { WaveDivider } from "@/components/ui/WaveDivider";
 
 interface HeroProps {
-  onExploreFeatures: () => void;
+  onExploreChargers: () => void;
+  onBecomeHost: () => void;
 }
 
-export const Hero: React.FC<HeroProps> = ({ onExploreFeatures }) => {
+export const Hero: React.FC<HeroProps> = ({
+  onExploreChargers,
+  onBecomeHost,
+}) => {
   return (
     <section
       id="home"
-      className="relative w-full min-h-[85vh] lg:min-h-[88vh] flex flex-col justify-between overflow-hidden pt-28 bg-[#FFF8F2] scroll-mt-24"
+      className="relative w-full min-h-[84svh] lg:min-h-[88svh] flex flex-col justify-between overflow-hidden pt-24 sm:pt-28 bg-[#FFF8F2] scroll-mt-24"
     >
       {/* Background Graphic Image (IMAGE 01: /images/hero/hero-bg.jpg) */}
       <div className="absolute inset-0 z-0">
@@ -26,29 +30,52 @@ export const Hero: React.FC<HeroProps> = ({ onExploreFeatures }) => {
       </div>
 
       {/* Global Shared Content Container (1280px) */}
-      <div className="relative z-10 max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-16 w-full my-auto py-12 lg:py-16">
+      <div className="relative z-10 max-w-[1280px] mx-auto px-6 sm:px-10 lg:px-16 w-full my-auto py-8 sm:py-12 lg:py-14">
         {/* Shared Left Text Column (560px max-width) */}
-        <div className="max-w-[560px] text-left animate-in fade-in slide-in-from-left-4 duration-600">
-          {/* Main Heading (Unified typography tokens) */}
-          <h1 className="text-[clamp(2.75rem,4.5vw,4.25rem)] font-extrabold font-heading tracking-[-0.035em] leading-[1.08] mb-6 sm:mb-7">
-            <span className="text-[#10143F] block">EV Charging Made Easy.</span>
-            <span className="text-[#FF7900] block mt-1">Share Your Charger.</span>
-            <span className="text-[#EC3299] block mt-0.5">Earn Money.</span>
+        <div className="max-w-[580px] text-left animate-in fade-in slide-in-from-left-4 duration-600">
+          {/* Regional Positioning Badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FFF0F8] border border-[#FFD5EC] text-xs font-bold tracking-[0.05em] uppercase text-[#EC3299] mb-4 shadow-xs">
+            <span className="w-2 h-2 rounded-full bg-[#FF7900] animate-pulse" />
+            <span>Tamil Nadu&apos;s EV charging app.</span>
+          </div>
+
+          {/* Primary Heading */}
+          <h1 className="text-[clamp(2.5rem,4.5vw,4.15rem)] font-extrabold font-heading tracking-[-0.035em] leading-[1.08] mb-3 text-[#10143F]">
+            Need a charger? Find one.
           </h1>
 
+          {/* Secondary Heading */}
+          <h2 className="text-[clamp(1.75rem,2.8vw,2.5rem)] font-bold font-heading tracking-tight leading-[1.15] mb-5 text-[#FF7900]">
+            Got a charger? Share it. Earn.
+          </h2>
+
           {/* Description */}
-          <p className="text-[clamp(1.05rem,1.35vw,1.25rem)] font-normal text-[#64748B] leading-[1.6] mb-8 sm:mb-9 font-sans">
-            A reliable EV charging aggregator app to find chargers in one place.
+          <p className="text-[clamp(1.05rem,1.35vw,1.25rem)] font-normal text-[#64748B] leading-[1.6] mb-3 font-sans">
+            Find the right place to charge your EV, or let others charge at yours.
           </p>
 
-          {/* Primary CTA Button */}
-          <div>
+          {/* Brand Statement */}
+          <p className="text-[clamp(1.15rem,1.45vw,1.35rem)] font-extrabold font-heading text-[#FF7900] mb-8 font-sans">
+            That&apos;s PowerBunk.
+          </p>
+
+          {/* Dual CTA Buttons: Orange for Explore Chargers, Purple for Become a Host */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-1 w-full max-w-md sm:max-w-none">
             <button
               type="button"
-              onClick={onExploreFeatures}
-              className="inline-flex items-center justify-center gap-3 px-8 sm:px-9 py-4 rounded-full bg-[#FF7900] text-white text-[17px] sm:text-[18px] font-bold hover:bg-[#E56D00] active:scale-95 transition-all shadow-xl shadow-[#FF7900]/25 group"
+              onClick={onExploreChargers}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-7 sm:px-9 py-3.5 sm:py-4 rounded-full bg-[#FF7900] text-white text-[16px] sm:text-[18px] font-bold hover:bg-[#E56D00] active:scale-95 transition-all shadow-xl shadow-[#FF7900]/25 group"
             >
-              <span>Explore Features</span>
+              <span>Explore Chargers</span>
+              <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onBecomeHost}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-7 sm:px-9 py-3.5 sm:py-4 rounded-full bg-[#8522E8] text-white text-[16px] sm:text-[18px] font-bold hover:bg-[#741BD0] active:scale-95 transition-all shadow-xl shadow-[#8522E8]/25 group"
+            >
+              <span>Become a Host</span>
               <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
             </button>
           </div>
@@ -60,3 +87,4 @@ export const Hero: React.FC<HeroProps> = ({ onExploreFeatures }) => {
     </section>
   );
 };
+

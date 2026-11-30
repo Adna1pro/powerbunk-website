@@ -19,9 +19,9 @@ export const metadata: Metadata = {
     "Clean mobility",
   ],
   icons: {
-    icon: "/logo/pb-logo.png",
-    shortcut: "/logo/pb-logo.png",
-    apple: "/logo/pb-logo.png",
+    icon: "/logo/pb-mark.png",
+    shortcut: "/logo/pb-mark.png",
+    apple: "/logo/pb-mark.png",
   },
   openGraph: {
     title: "PowerBunk | EV Charging Discovery & Charger Sharing",

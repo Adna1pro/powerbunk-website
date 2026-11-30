@@ -1,9 +1,11 @@
 export type RegistrationType = "early_access" | "host";
+export type HostType = "Individual" | "Commercial";
 
 interface RegistrationData {
   name: string;
   mobile: string;
   type: RegistrationType;
+  hostType?: HostType;
   consent: boolean;
 }
 
