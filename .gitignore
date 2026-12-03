@@ -58,3 +58,5 @@ android/key.properties
 *.log
 run.log
 secrets/
+
+android/build/
