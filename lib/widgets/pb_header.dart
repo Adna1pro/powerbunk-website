@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:powerbunkhost/core/tokens.dart';
+
+/// 44px white circle button with a thin border (back, bell, profile).
+class PbIconButton extends StatelessWidget {
+  const PbIconButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    required this.label,
+    this.iconSize = 20,
+  });
+
+  final IconData icon;
+  final VoidCallback? onTap;
+  final String label;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: PbColors.white,
+            shape: BoxShape.circle,
+            border: Border.all(color: PbColors.line),
+          ),
+          child: Icon(icon, size: iconSize, color: PbColors.indigo),
+        ),
+      ),
+    );
+  }
+}
+
+/// 56px header: back button on the left, [center] in the middle,
+/// invisible spacer on the right to keep the middle balanced.
+class PbHeader extends StatelessWidget {
+  const PbHeader({super.key, this.onBack, this.center});
+
+  /// null hides the back button (keeps its space).
+  final VoidCallback? onBack;
+  final Widget? center;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 56,
+      child: Row(
+        children: [
+          onBack == null
+              ? const SizedBox(width: 44, height: 44)
+              : PbIconButton(
+            icon: LucideIcons.chevronLeft,
+            iconSize: 22,
+            label: 'Back',
+            onTap: onBack,
+          ),
+          Expanded(child: Center(child: center ?? const SizedBox.shrink())),
+          const SizedBox(width: 44, height: 44),
+        ],
+      ),
+    );
+  }
+}

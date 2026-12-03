@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>310018039344-nnvb8unjdcgthji5efcnvdr4lq53n252.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.310018039344-nnvb8unjdcgthji5efcnvdr4lq53n252</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>310018039344-2ihm2k05tegve04jnnaipft3bchs5ga7.apps.googleusercontent.com</string>
+	<key>API_KEY</key>
+	<string>AIzaSyCkSRbEv6vnohgUSEne4T73xTxrtGmtGj8</string>
+	<key>GCM_SENDER_ID</key>
+	<string>310018039344</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.powerbunk.host.powerbunkhost</string>
+	<key>PROJECT_ID</key>
+	<string>powerbunk-7ba9e</string>
+	<key>STORAGE_BUCKET</key>
+	<string>powerbunk-7ba9e.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:310018039344:ios:48854b30d94eea093d17f5</string>
+</dict>
+</plist>

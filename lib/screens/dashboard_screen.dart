@@ -1,0 +1,240 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/models/app_notification.dart';
+import 'package:powerbunkhost/models/app_user.dart';
+import 'package:powerbunkhost/models/charger.dart';
+import 'package:powerbunkhost/models/home_data.dart';
+import 'package:powerbunkhost/screens/charge_tab.dart';
+import 'package:powerbunkhost/screens/host_tab.dart';
+import 'package:powerbunkhost/screens/profile_screen.dart';
+import 'package:powerbunkhost/screens/support_tab.dart';
+import 'package:powerbunkhost/services/charger_repository.dart';
+import 'package:powerbunkhost/services/user_repository.dart';
+import 'package:powerbunkhost/state/onboarding_state.dart';
+import 'package:powerbunkhost/widgets/charger_edit_sheet.dart';
+import 'package:powerbunkhost/widgets/notifications_sheet.dart';
+import 'package:powerbunkhost/widgets/pb_nav_bar.dart';
+import 'package:provider/provider.dart';
+
+/// The host's home after onboarding: Host / Charge / Support tabs.
+/// Owns the live Firestore streams and passes the data down to the tabs.
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  late final String _uid;
+  late final ChargerRepository _repo;
+  late final UserRepository _users;
+  late final Stream<List<Charger>> _chargers;
+  late final Stream<AppUser?> _user;
+  late final Stream<List<AppNotification>> _notifs;
+
+  /// Host tab "show on map" sends a charger id here; the Charge tab listens.
+  final ValueNotifier<String?> _focus = ValueNotifier<String?>(null);
+
+  List<AppNotification> _latestNotifs = const [];
+  List<Charger> _lastChargers = const [];
+  String _lastFirst = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    _repo = context.read<ChargerRepository>();
+    _users = context.read<UserRepository>();
+    // Streams are created once here, never inside build().
+    if (_uid.isEmpty) {
+      _chargers = const Stream<List<Charger>>.empty();
+      _user = const Stream<AppUser?>.empty();
+      _notifs = const Stream<List<AppNotification>>.empty();
+    } else {
+      _chargers = _repo.watchChargers(_uid);
+      _user = _users.watchUser(_uid);
+      _notifs = _users.watchNotifications(_uid);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _add() => context.read<OnboardingState>().startAddCharger();
+
+  void _openProfile() => openProfile(context);
+
+  void _showOnMap(Charger c) {
+    context.read<OnboardingState>().setTab(HomeTab.charge);
+    _focus.value = null; // so the same charger can be chosen twice in a row
+    _focus.value = c.id;
+  }
+
+  void _openNotifications() {
+    if (_uid.isEmpty) return;
+    showNotificationsSheet(
+      context,
+      stream: _users.watchNotifications(_uid),
+      initial: _latestNotifs,
+      onDismiss: (id) {
+        _users.deleteNotification(_uid, id).catchError((Object e) {
+          debugPrint('Deleting notification failed: $e');
+        });
+      },
+      onTap: _onNotificationTap,
+    );
+  }
+
+  void _onNotificationTap(AppNotification n) {
+    if (!mounted) return;
+    if (n.type == NotifType.completeProfile) {
+      _openProfile();
+    } else if (n.type == NotifType.chargerAdded) {
+      for (final c in _lastChargers) {
+        if (c.id == n.chargerId) {
+          _edit(c);
+          break;
+        }
+      }
+    }
+  }
+
+  Future<void> _edit(Charger c) async {
+    final String first = _lastFirst;
+    // What the automatic name would be (used as the field's hint).
+    final String auto = Charger(
+      id: c.id,
+      kind: c.kind,
+      property: c.property,
+      lat: c.lat,
+      lng: c.lng,
+      addressTitle: c.addressTitle,
+      addressSubtitle: c.addressSubtitle,
+      locality: c.locality,
+      seq: c.seq,
+    ).displayName(first);
+
+    final String? result = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: PbColors.cream,
+      shape: const RoundedRectangleBorder(
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
+      ),
+      builder: (_) => ChargerEditSheet(
+        charger: c,
+        initial: c.customName ?? '',
+        hint: auto,
+        onSave: (text) => _repo.setCustomName(_uid, c.id, text),
+        onDelete: () => _repo.deleteCharger(_uid, c.id),
+      ),
+    );
+    if (!mounted) return;
+    if (result == 'edit') {
+      // Re-runs property > facility > location, filled in with this charger.
+      context.read<OnboardingState>().startEditCharger(c);
+    } else if (result == 'deleted') {
+      _toast('Charger deleted.');
+    }
+  }
+
+  void _toast(String text) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: PbColors.indigo,
+          margin: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          content: Text(
+            text,
+            style: const TextStyle(
+              fontFamily: PbText.family,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+              color: PbColors.cream,
+            ),
+          ),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final HomeTab tab =
+        context.select<OnboardingState, HomeTab>((s) => s.tab);
+
+    return Scaffold(
+      backgroundColor: PbColors.cream,
+      bottomNavigationBar: PbNavBar(
+        index: tab.index,
+        onChanged: (i) =>
+            context.read<OnboardingState>().setTab(HomeTab.values[i]),
+      ),
+      body: StreamBuilder<AppUser?>(
+        stream: _user,
+        builder: (context, userSnap) {
+          final AppUser? u = userSnap.data;
+          _lastFirst = u?.firstName ?? '';
+          final bool profileIncomplete = u != null && !u.isProfileComplete;
+
+          return StreamBuilder<List<Charger>>(
+            stream: _chargers,
+            builder: (context, snap) {
+              final List<Charger> list = snap.data ?? const [];
+              _lastChargers = list;
+              final bool loading = !snap.hasData &&
+                  snap.connectionState == ConnectionState.waiting;
+
+              return StreamBuilder<List<AppNotification>>(
+                stream: _notifs,
+                builder: (context, nSnap) {
+                  _latestNotifs = nSnap.data ?? const [];
+
+                  final HomeData data = HomeData(
+                    chargers: list,
+                    loading: loading,
+                    hasError: snap.hasError,
+                    firstName: _lastFirst,
+                    profileIncomplete: profileIncomplete,
+                    notifCount: _latestNotifs.length,
+                  );
+
+                  return IndexedStack(
+                    index: tab.index,
+                    children: [
+                      HostTab(
+                        data: data,
+                        onAdd: _add,
+                        onEdit: _edit,
+                        onShowOnMap: _showOnMap,
+                        onBell: _openNotifications,
+                        onProfile: _openProfile,
+                      ),
+                      ChargeTab(
+                        data: data,
+                        focus: _focus,
+                        onAdd: _add,
+                        onEdit: _edit,
+                        onBell: _openNotifications,
+                        onProfile: _openProfile,
+                      ),
+                      SupportTab(data: data, onProfile: _openProfile),
+                    ],
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}

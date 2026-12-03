@@ -1,0 +1,8 @@
+# Copy to android/key.properties (NOT committed) and fill in.
+# storeFile: use the full path to your .jks, e.g.
+#   Mac/Linux: /Users/you/keys/powerbunk-release.jks
+#   Windows:   C:/Users/you/keys/powerbunk-release.jks   (forward slashes)
+storePassword=YOUR_KEYSTORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=powerbunk
+storeFile=/full/path/to/powerbunk-release.jks
