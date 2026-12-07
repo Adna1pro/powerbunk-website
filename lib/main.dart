@@ -19,6 +19,7 @@ import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/auth_gate.dart';
 import 'package:provider/provider.dart';
 
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -83,3 +84,4 @@ class PowerbunkHostApp extends StatelessWidget {
     );
   }
 }
+

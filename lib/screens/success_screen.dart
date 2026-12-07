@@ -82,7 +82,9 @@ class _SuccessScreenState extends State<SuccessScreen>
 
   void _finish() {
     if (!mounted) return;
-    context.read<OnboardingState>().goTo(OnboardingStep.dashboard);
+    final s = context.read<OnboardingState>();
+    s.setTab(HomeTab.host);
+    s.goTo(OnboardingStep.dashboard);
   }
 
   double _slice(double beginMs, double endMs, Curve curve) =>
@@ -118,13 +120,13 @@ class _SuccessScreenState extends State<SuccessScreen>
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            "Congratulations! You've become a Powerbunk Host!",
+                            'Your charger is under review',
                             textAlign: TextAlign.center,
                             style: PbText.h1.copyWith(fontSize: 29),
                           ),
                           const SizedBox(height: 8),
                           const Text(
-                            "You're now part of the Powerbunk community.",
+                            "Our team will verify it. We'll let you know once it's approved.",
                             textAlign: TextAlign.center,
                             style: PbText.body,
                           ),

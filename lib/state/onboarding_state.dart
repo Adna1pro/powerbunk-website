@@ -321,6 +321,14 @@ class OnboardingState extends ChangeNotifier {
     }
   }
 
+  Charger? _newCharger;
+
+  /// The charger just added, handed out once so Phase 2 can open for it.
+  Charger? takeNewCharger() {
+    final c = _newCharger;
+    _newCharger = null;
+    return c;
+  }
   /// Saves the charger: a new one, or the changes to the one being edited.
   /// true = saved, false = failed (user can retry).
   Future<bool> listCharger() async {
@@ -356,7 +364,7 @@ class OnboardingState extends ChangeNotifier {
           locality: locality,
         );
       } else {
-        await chargers.addCharger(
+        _newCharger = await chargers.addCharger(
           fb.uid,
           kind: _kindFromSelection(),
           property: _property?.name ?? 'individual',

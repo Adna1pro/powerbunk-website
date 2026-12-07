@@ -137,6 +137,9 @@ class _Tile extends StatelessWidget {
       case NotifType.completeProfile:
         return LucideIcons.user;
       case NotifType.chargerAdded:
+      case NotifType.chargerApproved:
+      case NotifType.chargerLive:
+      case NotifType.changesNeeded:
         return LucideIcons.zap;
       case NotifType.info:
         return LucideIcons.bell;

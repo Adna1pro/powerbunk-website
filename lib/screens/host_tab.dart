@@ -18,6 +18,7 @@ class HostTab extends StatelessWidget {
     required this.onAdd,
     required this.onEdit,
     required this.onShowOnMap,
+    required this.onDetails,
     required this.onBell,
     required this.onProfile,
   });
@@ -26,6 +27,7 @@ class HostTab extends StatelessWidget {
   final VoidCallback onAdd;
   final void Function(Charger) onEdit;
   final void Function(Charger) onShowOnMap;
+  final void Function(Charger) onDetails;
   final VoidCallback onBell;
   final VoidCallback onProfile;
 
@@ -163,6 +165,7 @@ class HostTab extends StatelessWidget {
                   : data.chargers[i].addressSubtitle,
               onTap: () => onEdit(data.chargers[i]),
               onMap: () => onShowOnMap(data.chargers[i]),
+              onDetails: () => onDetails(data.chargers[i]),
             ),
           ),
           const SizedBox(height: 12),
@@ -243,6 +246,7 @@ class _ChargerCard extends StatelessWidget {
     required this.address,
     required this.onTap,
     required this.onMap,
+    required this.onDetails,
   });
 
   final Charger charger;
@@ -250,9 +254,17 @@ class _ChargerCard extends StatelessWidget {
   final String address;
   final VoidCallback onTap;
   final VoidCallback onMap;
+  final VoidCallback onDetails;
+
+  String? get _detailsLabel => switch (charger.stage) {
+    ChargerStage.addDetails => 'Add details to go live',
+    ChargerStage.detailsInProgress => 'Continue details',
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context) {
+    final String? detailsLabel = _detailsLabel;
     return Material(
       color: PbColors.white,
       shape: RoundedRectangleBorder(
@@ -313,6 +325,32 @@ class _ChargerCard extends StatelessWidget {
                     ],
                     const SizedBox(height: 8),
                     ChargerStatusBadge(charger: charger),
+                    if (detailsLabel != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: onDetails,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 9),
+                            decoration: BoxDecoration(
+                              gradient: PbColors.brandGradient,
+                              borderRadius:
+                              BorderRadius.circular(PbRadii.chip),
+                            ),
+                            child: Text(
+                              detailsLabel,
+                              style: const TextStyle(
+                                fontFamily: PbText.family,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

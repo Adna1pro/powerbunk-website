@@ -4,6 +4,11 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/app_notification.dart';
 import 'package:powerbunkhost/models/app_user.dart';
 import 'package:powerbunkhost/models/charger.dart';
+import 'package:powerbunkhost/p2/phase1_bridge.dart';
+import 'dart:async';
+import 'package:powerbunkhost/p2/phase2_host.dart';
+import 'package:powerbunkhost/p2/features/phase2/data/firestore_registration_repository.dart';
+import 'package:powerbunkhost/services/firestore_db.dart';
 import 'package:powerbunkhost/models/home_data.dart';
 import 'package:powerbunkhost/screens/charge_tab.dart';
 import 'package:powerbunkhost/screens/host_tab.dart';
@@ -40,6 +45,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   List<AppNotification> _latestNotifs = const [];
   List<Charger> _lastChargers = const [];
   String _lastFirst = '';
+  StreamSubscription<List<Charger>>? _stageSub;
+  final Set<String> _announcing = {};
+  String _lastPhone = '';
 
   @override
   void initState() {
@@ -56,17 +64,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _chargers = _repo.watchChargers(_uid);
       _user = _users.watchUser(_uid);
       _notifs = _users.watchNotifications(_uid);
+      _stageSub = _repo.watchChargers(_uid).listen(
+        _checkStages,
+        onError: (Object e) => debugPrint('Stage watch failed: $e'),
+      );
     }
   }
 
   @override
   void dispose() {
+    _stageSub?.cancel();
     _focus.dispose();
     super.dispose();
   }
 
   void _add() => context.read<OnboardingState>().startAddCharger();
+  void _checkStages(List<Charger> list) {
+    for (final c in list) {
+      final String id = '${c.id}|${c.stage.name}';
+      if (!_announcing.add(id)) continue;
+      _repo.announceStage(_uid, c).catchError((Object e) {
+        debugPrint('Announcing stage failed: $e');
+      }).whenComplete(() => _announcing.remove(id));
+    }
+  }
 
+  void _openDetails(Charger c) => Phase2Host.open(
+    Navigator.of(context),
+    data: phase1DataFor(c, _lastPhone),
+    registration: FirestoreRegistrationRepository(
+      powerbunkDb()
+          .collection('users')
+          .doc(_uid)
+          .collection('chargers')
+          .doc(c.id),
+    ),
+  );
   void _openProfile() => openProfile(context);
 
   void _showOnMap(Charger c) {
@@ -94,13 +127,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (!mounted) return;
     if (n.type == NotifType.completeProfile) {
       _openProfile();
-    } else if (n.type == NotifType.chargerAdded) {
-      for (final c in _lastChargers) {
-        if (c.id == n.chargerId) {
-          _edit(c);
-          break;
-        }
-      }
+      return;
+    }
+    Charger? c;
+    for (final x in _lastChargers) {
+      if (x.id == n.chargerId) c = x;
+    }
+    if (c == null) return;
+    switch (n.type) {
+      case NotifType.chargerApproved:
+        _openDetails(c);
+      case NotifType.chargerLive:
+        _showOnMap(c);
+      default:
+        _edit(c);
     }
   }
 
@@ -183,6 +223,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         builder: (context, userSnap) {
           final AppUser? u = userSnap.data;
           _lastFirst = u?.firstName ?? '';
+          _lastPhone = u?.phone ?? '';
           final bool profileIncomplete = u != null && !u.isProfileComplete;
 
           return StreamBuilder<List<Charger>>(
@@ -214,6 +255,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         data: data,
                         onAdd: _add,
                         onEdit: _edit,
+                        onDetails: _openDetails,
                         onShowOnMap: _showOnMap,
                         onBell: _openNotifications,
                         onProfile: _openProfile,

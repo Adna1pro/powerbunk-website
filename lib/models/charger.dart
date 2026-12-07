@@ -20,6 +20,20 @@ extension ChargerKindX on ChargerKind {
   }
 }
 
+/// What the host sees, worked out from status + detailsVersion + live +
+/// whether Phase 2 answers are saved. The rules decide who may change what.
+enum ChargerStage {
+  review,
+  addDetails,
+  detailsInProgress,
+  finalCheck,
+  verified,
+  live,
+  changesNeeded,
+  rejected,
+  suspended,
+}
+
 /// One listed charger. Lives at users/{uid}/chargers/{id}.
 class Charger {
   const Charger({
@@ -36,12 +50,20 @@ class Charger {
     this.customName,
     this.createdAt,
     this.status = underReview,
+    this.detailsVersion = 0,
+    this.live = false,
+    this.hasDraft = false,
+    this.note,
+    this.notifiedStage,
   });
 
-  /// Review status values stored in the "status" field. The Powerbunk team
-  /// changes this in the backend after checking the submitted details.
+  /// Values of the "status" field. Hosts can only move a charger to
+  /// under_review; the Powerbunk team sets the others (see the rules).
   static const String underReview = 'under_review';
   static const String approved = 'approved';
+  static const String needsChanges = 'needs_changes';
+  static const String rejected = 'rejected';
+  static const String suspended = 'suspended';
 
   final String id;
   final ChargerKind kind;
@@ -63,13 +85,53 @@ class Charger {
   final DateTime? createdAt;
 
   /// "under_review" (default, also for chargers saved before this field
-  /// existed) or "approved".
+  /// existed), "approved", "needs_changes", "rejected" or "suspended".
   final String status;
 
+  /// 2 = the Phase 2 details were submitted.
+  final int detailsVersion;
+  final bool live;
+
+  /// Phase 2 answers are saved but not submitted yet.
+  final bool hasDraft;
+
+  /// The team's note (changes needed / not approved).
+  final String? note;
+
+  /// Which stage the host was last told about (so each is announced once).
+  final String? notifiedStage;
+
+  /// Phase 1 review passed.
   bool get isApproved => status == approved;
 
+  ChargerStage get stage {
+    final bool done = detailsVersion >= 2;
+    if (status == approved) {
+      if (!done) {
+        return hasDraft
+            ? ChargerStage.detailsInProgress
+            : ChargerStage.addDetails;
+      }
+      return live ? ChargerStage.live : ChargerStage.verified;
+    }
+    if (status == needsChanges) return ChargerStage.changesNeeded;
+    if (status == rejected) return ChargerStage.rejected;
+    if (status == suspended) return ChargerStage.suspended;
+    return done ? ChargerStage.finalCheck : ChargerStage.review;
+  }
+
   /// Text shown on the badge.
-  String get statusLabel => isApproved ? 'Approved' : 'Under review';
+  String get statusLabel => switch (stage) {
+    ChargerStage.review => 'Under review',
+    ChargerStage.addDetails => 'Approved',
+    ChargerStage.detailsInProgress => 'Details in progress',
+    ChargerStage.finalCheck => 'Final check',
+    ChargerStage.verified => 'Verified',
+    ChargerStage.live => 'Live',
+    ChargerStage.changesNeeded => 'Changes needed',
+    ChargerStage.rejected => 'Not approved',
+    ChargerStage.suspended => 'Suspended',
+  };
 
   /// "Adithiya's Home Socket 2 at Besant Nagar".
   /// [firstName] comes from the user's profile and may be empty.
@@ -108,9 +170,16 @@ class Charger {
       customName: d['customName'] as String?,
       createdAt: ts is Timestamp ? ts.toDate() : null,
       status: (d['status'] as String?) ?? underReview,
+      detailsVersion: (d['detailsVersion'] as num?)?.toInt() ?? 0,
+      live: d['live'] == true,
+      hasDraft: d['details'] is Map && (d['details'] as Map).isNotEmpty,
+      note: (d['reviewNote'] ?? d['rejectionReason']) as String?,
+      notifiedStage: d['notifiedStage'] as String?,
     );
   }
 
+  /// Only for creating a charger. The review fields, detailsVersion and
+  /// live are never written by the app on create (the rules forbid it).
   Map<String, dynamic> toMap() => {
     'kind': kind.name,
     'property': property,

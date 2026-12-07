@@ -1,3 +1,4 @@
+// lib/services/charger_repository.dart
 import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -103,7 +104,8 @@ class ChargerRepository {
   /// Changes type, property and location of an existing charger.
   /// Keeps its custom name and its position in the list (createdAt).
   /// The automatic number (seq) is recomputed only if the kind or the
-  /// locality changed.
+  /// locality changed. A new location or type sends the charger back to
+  /// "under review" so the team checks it again.
   Future<void> updateCharger(
       String uid,
       String chargerId, {
@@ -129,6 +131,11 @@ class ChargerRepository {
       seq = await _nextSeq(uid, kind, locality, exceptId: chargerId);
     }
 
+    final bool critical = current.kind != kind ||
+        (current.lat - lat).abs() > 1e-6 ||
+        (current.lng - lng).abs() > 1e-6;
+    final bool backToReview = critical && current.status != Charger.underReview;
+
     await ref.update({
       'kind': kind.name,
       'property': property,
@@ -138,7 +145,64 @@ class ChargerRepository {
       'addressSubtitle': addressSubtitle,
       'locality': locality,
       'seq': seq,
+      if (backToReview) 'status': Charger.underReview,
     });
+  }
+
+  /// Tells the host (in the app) when the team has moved a charger on, once
+  /// per stage. A verified charger also goes live automatically.
+  Future<void> announceStage(String uid, Charger c) async {
+    final ChargerStage s = c.stage;
+    final String? key = switch (s) {
+      ChargerStage.addDetails => 'addDetails',
+      ChargerStage.verified || ChargerStage.live => 'live',
+      ChargerStage.changesNeeded => 'changesNeeded',
+      ChargerStage.rejected => 'rejected',
+      _ => null,
+    };
+    if (key == null || c.notifiedStage == key) return;
+
+    final String what =
+        '${c.kind.label}${c.locality.isEmpty ? '' : ' in ${c.locality}'}';
+    final String note = (c.note ?? '').trim();
+    final (NotifType, String, String) msg = switch (key) {
+      'addDetails' => (
+      NotifType.chargerApproved,
+      'Charger approved',
+      'Your $what is approved. Add its details to go live.'
+      ),
+      'live' => (
+      NotifType.chargerLive,
+      'Your charger is live',
+      'Your $what is verified and live.'
+      ),
+      'changesNeeded' => (
+      NotifType.changesNeeded,
+      'Changes needed',
+      note.isEmpty ? 'Please review the details of your $what.' : note
+      ),
+      _ => (
+      NotifType.info,
+      'Charger not approved',
+      note.isEmpty ? 'Your $what could not be approved.' : note
+      ),
+    };
+
+    final batch = _db.batch();
+    batch.update(_col(uid).doc(c.id), {
+      'notifiedStage': key,
+      if (s == ChargerStage.verified) 'live': true,
+    });
+    batch.set(
+      _notifs(uid).doc(),
+      AppNotification.newDoc(
+        type: msg.$1,
+        title: msg.$2,
+        body: msg.$3,
+        chargerId: c.id,
+      ),
+    );
+    await batch.commit();
   }
 
   /// Deletes one charger and the "charger added" notification(s) about it.
