@@ -204,7 +204,51 @@ class ChargerRepository {
     );
     await batch.commit();
   }
+  /// Phase 2 answers saved on this charger (empty if none).
+  Future<Map<String, dynamic>> loadDetails(String uid, String id) async {
+    final snap = await _col(uid).doc(id).get();
+    final d = snap.data()?['details'];
+    return d is Map ? Map<String, dynamic>.from(d) : <String, dynamic>{};
+  }
 
+  /// Host switch: pause or resume a verified charger.
+  Future<void> setLive(String uid, String id, bool live) =>
+      _col(uid).doc(id).update({'live': live});
+
+  /// Edits the charger's single entry in details.chargers.
+  Future<void> _patchCharger(
+      String uid,
+      String id,
+      Map<String, dynamic> Function(Map<String, dynamic>) change,
+      ) {
+    final ref = _col(uid).doc(id);
+    return _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      final details =
+      Map<String, dynamic>.from((snap.data()?['details'] as Map?) ?? {});
+      final list = List<dynamic>.from((details['chargers'] as List?) ?? []);
+      if (list.isEmpty) throw StateError('No details saved for this charger.');
+      list[0] = change(Map<String, dynamic>.from(list[0] as Map));
+      details['chargers'] = list;
+      tx.update(ref, {'details': details});
+    });
+  }
+
+  Future<void> setGunInService(
+      String uid, String id, String gunId, bool inService) =>
+      _patchCharger(uid, id, (c) {
+        final guns = [
+          for (final g in (c['guns'] as List? ?? const []))
+                () {
+              final m = Map<String, dynamic>.from(g as Map);
+              return m['id'] == gunId ? {...m, 'inService': inService} : m;
+            }(),
+        ];
+        return {...c, 'guns': guns};
+      });
+
+  Future<void> setPrice(String uid, String id, int price) =>
+      _patchCharger(uid, id, (c) => {...c, 'price': price});
   /// Deletes one charger and the "charger added" notification(s) about it.
   Future<void> deleteCharger(String uid, String chargerId) async {
     final related =

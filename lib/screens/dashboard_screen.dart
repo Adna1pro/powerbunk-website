@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/app_notification.dart';
 import 'package:powerbunkhost/models/app_user.dart';
+import 'package:powerbunkhost/widgets/manage_charger_sheet.dart';
+import 'package:powerbunkhost/widgets/pb_confirm_dialog.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/p2/phase1_bridge.dart';
 import 'dart:async';
@@ -165,7 +167,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       backgroundColor: PbColors.cream,
       shape: const RoundedRectangleBorder(
         borderRadius:
-            BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
+        BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
       ),
       builder: (_) => ChargerEditSheet(
         charger: c,
@@ -179,9 +181,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (result == 'edit') {
       // Re-runs property > facility > location, filled in with this charger.
       context.read<OnboardingState>().startEditCharger(c);
+    } else if (result == 'manage') {
+      _manage(c);
     } else if (result == 'deleted') {
       _toast('Charger deleted.');
     }
+  }
+
+  Future<void> _manage(Charger c) async {
+    final String? r = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: PbColors.cream,
+      shape: const RoundedRectangleBorder(
+        borderRadius:
+        BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
+      ),
+      builder: (_) => ManageChargerSheet(
+        charger: c,
+        name: c.displayName(_lastFirst),
+        repo: _repo,
+        uid: _uid,
+      ),
+    );
+    if (!mounted || r != 'details') return;
+    final bool ok = await showPbConfirm(
+      context,
+      title: 'Change charger details?',
+      message: 'When you submit, your charger goes back to final check. '
+          'Drivers will not see it until the team verifies it again.',
+      confirmLabel: 'Continue',
+    );
+    if (ok && mounted) _openDetails(c);
   }
 
   void _toast(String text) {

@@ -126,7 +126,8 @@ class Charger {
     ChargerStage.addDetails => 'Approved',
     ChargerStage.detailsInProgress => 'Details in progress',
     ChargerStage.finalCheck => 'Final check',
-    ChargerStage.verified => 'Verified',
+    ChargerStage.verified =>
+    notifiedStage == 'live' ? 'Paused' : 'Verified',
     ChargerStage.live => 'Live',
     ChargerStage.changesNeeded => 'Changes needed',
     ChargerStage.rejected => 'Not approved',
