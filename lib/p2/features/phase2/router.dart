@@ -26,14 +26,35 @@ void leave(BuildContext c, WidgetRef ref, String next) {
 void goAfterPhotos(BuildContext c, WidgetRef ref) {
   if (ref.read(fromReviewProvider)) { leave(c, ref, '/review'); } else { goCompat(c, ref, 0); }
 }
+
+/// Next charger (from index [from]) that needs a screen: the "I don't know"
+/// screen when it is pending and not yet seen, otherwise the compatibility
+/// screen (connectors, guns, serial), which is always shown for an
+/// identified charger. Pending chargers already seen are skipped.
 void goCompat(BuildContext c, WidgetRef ref, int from) {
   if (ref.read(fromReviewProvider)) { leave(c, ref, '/review'); return; }
   final cs = ref.read(regProvider).chargers;
   for (var i = from; i < cs.length; i++) {
-    if (gate(cs[i])) { c.push(pending(cs[i]) ? '/unknown/$i' : '/compat/$i'); return; }
+    final ch = cs[i];
+    if (pending(ch)) {
+      if (!ch.seen) { c.push('/unknown/$i'); return; }
+      continue;
+    }
+    c.push('/compat/$i');
+    return;
   }
   goPrice(c, ref, 0);
 }
+
+/// Continue from the compatibility screen of charger [i].
+/// If the host just chose "I don't know", that charger still needs its
+/// "unknown" screen, so stay on index i. Otherwise move to the next one.
+void goCompatNext(BuildContext c, WidgetRef ref, int i) {
+  final cs = ref.read(regProvider).chargers;
+  final stay = i < cs.length && pending(cs[i]) && !cs[i].seen;
+  goCompat(c, ref, stay ? i : i + 1);
+}
+
 void goPrice(BuildContext c, WidgetRef ref, int from) {
   if (ref.read(fromReviewProvider)) { leave(c, ref, '/review'); return; }
   final cs = ref.read(regProvider).chargers;

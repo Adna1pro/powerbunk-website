@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/config/charger_config.dart';
 import '../models/models.dart';
 import '../router.dart';
+import '../state/gun_actions.dart';
+import '../widgets/guns_section.dart';
 import '../state/registration_controller.dart';
 import '../widgets/charger_summary_card.dart';
 
@@ -55,7 +57,7 @@ class _CompatState extends ConsumerState<CompatScreen> {
     final canContinue = isSocket ? (c.cat != null || pend) : isDcCase ? (pend || (c.cat != null && c.conn.isNotEmpty)) : c.conn.isNotEmpty;
     Widget dc(ChargerCat cat,String t,String s) => _tile(t,s,'charger_dc',c.cat == cat,()=>ctrl.setCat(i,cat));
     Widget conn(String id,String t,String s,String img) => _tile(t,s,img,c.conn.contains(id),()=>ctrl.toggleConnector(i,id));
-    return _layout(context,step: 3,title: isDcCase ? 'DC Charger Details' : 'Charger Compatibility',desc: isSocket ? 'Tell us which socket you have.' : isDcCase ? 'Select the charging power of your charger.' : 'Which connector does your charger have?',enabled: canContinue && (!c.conn.contains('other') || c.otherConnector.trim().isNotEmpty),next: ()=>goCompat(context,ref,i),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+    return _layout(context,step: 3,title: isDcCase ? 'DC Charger Details' : 'Charger Compatibility',desc: isSocket ? 'Tell us which socket you have.' : isDcCase ? 'Select the charging power of your charger.' : 'Which connector does your charger have?',enabled: canContinue && gunsAndSerialOk(c) && (!c.conn.contains('other') || c.otherConnector.trim().isNotEmpty),next: ()=>goCompatNext(context,ref,i),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
       _summary('${reg.chargers.length > 1 ? 'Charger ${i+1} · ' : ''}${chargerTypeLabel(c)}','Selected from earlier'),const SizedBox(height: 20),
       if(showCat && isSocket) ...[
         _heading('Which socket do you have?'),_grid([
@@ -98,6 +100,7 @@ class _CompatState extends ConsumerState<CompatScreen> {
             ]),
           ) : const SizedBox.shrink(),
         ),const SizedBox(height: 10),_option(Icons.help_outline,"I don't know my connector","We'll verify it with your charger model.",c.conn.contains('idk'),()=>ctrl.toggleConnector(i,'idk'))],
+      GunsSection(index: i),
     ]));
   }
 }

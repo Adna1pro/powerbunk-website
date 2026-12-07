@@ -1,5 +1,6 @@
 // lib/features/phase2/models/models.dart
 import 'package:flutter/material.dart' show TimeOfDay;
+import 'gun.dart';
 
 enum HostType { individual, commercial }
 enum Phase1Charger { socket, portable, wallbox, acfast, dc, unknown }
@@ -98,6 +99,8 @@ class Charger {
   final Availability? override;
   final bool online;
   final String verification;
+  final List<Gun> guns;
+  final String serial;
 
   const Charger({
     required this.id,
@@ -112,6 +115,8 @@ class Charger {
     this.override,
     this.online = false,
     this.verification = 'none',
+    this.guns = const [],
+    this.serial = '',
   });
 
   Charger copyWith({
@@ -128,6 +133,8 @@ class Charger {
     bool clearOverride = false,
     bool? online,
     String? verification,
+    List<Gun>? guns,
+    String? serial,
   }) =>
       Charger(
         id: id,
@@ -142,6 +149,8 @@ class Charger {
         override: clearOverride ? null : (override ?? this.override),
         online: online ?? this.online,
         verification: verification ?? this.verification,
+        guns: guns ?? this.guns,
+        serial: serial ?? this.serial,
       );
 
   Map<String, dynamic> toJson() => {
@@ -157,26 +166,51 @@ class Charger {
     'override': this.override?.toJson(),
     'online': online,
     'verification': verification,
+    'guns': guns.map((g) => g.toJson()).toList(),
+    'serial': serial,
   };
 
-  factory Charger.fromJson(Map<String, dynamic> j) => Charger(
-    id: j['id'] as String,
-    p1: _en(Phase1Charger.values, j['p1'], Phase1Charger.unknown),
-    cat: j['cat'] == null ? null : _en(ChargerCat.values, j['cat'], ChargerCat.acWallbox),
-    conn: ((j['conn'] as List?) ?? const []).map((e) => e as String).toList(),
-    otherConnector: (j['otherConnector'] as String?) ?? '',
-    photos: ((j['photos'] as List?) ?? const [])
-        .map((e) => Photo.fromJson(Map<String, dynamic>.from(e as Map)))
-        .toList(),
-    price: j['price'] as int?,
-    idStatus: _en(IdStatus.values, j['idStatus'], IdStatus.ok),
-    seen: (j['seen'] as bool?) ?? false,
-    override: j['override'] == null
+  factory Charger.fromJson(Map<String, dynamic> j) {
+    final Phase1Charger p1 =
+    _en(Phase1Charger.values, j['p1'], Phase1Charger.unknown);
+    final ChargerCat? cat = j['cat'] == null
         ? null
-        : Availability.fromJson(Map<String, dynamic>.from(j['override'] as Map)),
-    online: (j['online'] as bool?) ?? false,
-    verification: (j['verification'] as String?) ?? 'none',
-  );
+        : _en(ChargerCat.values, j['cat'], ChargerCat.acWallbox);
+    final List<String> conn =
+    ((j['conn'] as List?) ?? const []).map((e) => e as String).toList();
+    final Object? rawGuns = j['guns'];
+    // Chargers saved before guns existed get a starting list.
+    final List<Gun> guns = rawGuns is List
+        ? rawGuns
+        .map((e) => Gun.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList()
+        : cat == null
+        ? <Gun>[]
+        : (cat == ChargerCat.socket6a || cat == ChargerCat.socket16a)
+        ? [const Gun(id: 'A', connector: 'socket')]
+        : gunsFromConnectors(conn);
+    return Charger(
+      id: j['id'] as String,
+      p1: p1,
+      cat: cat,
+      conn: conn,
+      otherConnector: (j['otherConnector'] as String?) ?? '',
+      photos: ((j['photos'] as List?) ?? const [])
+          .map((e) => Photo.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      price: j['price'] as int?,
+      idStatus: _en(IdStatus.values, j['idStatus'], IdStatus.ok),
+      seen: (j['seen'] as bool?) ?? false,
+      override: j['override'] == null
+          ? null
+          : Availability.fromJson(
+          Map<String, dynamic>.from(j['override'] as Map)),
+      online: (j['online'] as bool?) ?? false,
+      verification: (j['verification'] as String?) ?? 'none',
+      guns: guns,
+      serial: (j['serial'] as String?) ?? '',
+    );
+  }
 }
 
 class Registration {

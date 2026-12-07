@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/charger_config.dart';
 import '../data/repositories.dart';
 import '../models/models.dart';
+import '../models/gun.dart';
+import 'gun_actions.dart';
 
 
 // ---------- pure helpers ----------
@@ -30,7 +32,7 @@ bool ready(Registration r) {
     if (!photosOk(c.photos) || c.cat == null || c.price == null) return false;
     final spec = ChargerConfig.of(c.cat!);
     final socket = c.cat == ChargerCat.socket6a || c.cat == ChargerCat.socket16a;
-    return c.price! >= spec.min && c.price! <= spec.max && (socket || connectorComplete(c)) && (c.override == null || c.override!.valid);
+    return c.price! >= spec.min && c.price! <= spec.max && (socket || connectorComplete(c)) && gunsAndSerialOk(c) && (c.override == null || c.override!.valid);
   });
 }
 
@@ -127,10 +129,13 @@ class RegistrationController extends Notifier<Registration> {
     }
   }
 
+  /// Lets the guns code edit one charger.
+  void editCharger(int i, Charger Function(Charger) f) => _chg(i, f);
+
   void _chg(int i, Charger Function(Charger) f) {
     if (i < 0 || i >= state.chargers.length) return;
     final l = List<Charger>.of(state.chargers);
-    l[i] = f(l[i]);
+    l[i] = withSyncedGuns(f(l[i]));
     _set(state.copyWith(chargers: l));
   }
 

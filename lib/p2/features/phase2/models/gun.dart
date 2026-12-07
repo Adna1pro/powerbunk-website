@@ -1,3 +1,4 @@
+
 const maxGuns = 4;
 const _ids = ['A', 'B', 'C', 'D'];
 

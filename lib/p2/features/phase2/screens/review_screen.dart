@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/config/charger_config.dart';
 import '../models/models.dart';
 import '../router.dart';
+import '../state/gun_actions.dart';
 import '../state/registration_controller.dart';
 import '../widgets/availability_editor.dart';
 import '../widgets/review_section.dart';
@@ -47,6 +48,8 @@ class ReviewScreen extends ConsumerWidget {
         section('Property details', Icons.home_outlined, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [line(r.name.isEmpty ? 'Not entered' : r.name), line(r.vehicles.map((v) => vehicles[v] ?? v).join(' · '))]), '/prop'),
         section('Charging space photos', Icons.photo_library_outlined, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (var i=0;i<r.chargers.length;i++) ...[line('Charger ${i+1}'), _Photos(r.chargers[i].photos), const SizedBox(height: 10)], line('Parking area'), _Photos(r.parking)]), '/photos'),
         for (var i=0;i<r.chargers.length;i++) ...[
+          if (r.chargers[i].guns.isNotEmpty) line('Guns: ${r.chargers[i].guns.map((g) => '${g.id} ${gunConnectorLabel(r.chargers[i], g)}${g.inService ? '' : ' (out of service)'}').join(' · ')}'),
+          if (r.chargers[i].serial.trim().isNotEmpty) line('Serial: ${r.chargers[i].serial.trim()}'),
           section('Charger ${i+1} details', Icons.power_outlined, Column(crossAxisAlignment: CrossAxisAlignment.start, children: [line(r.chargers[i].cat == null ? 'Identification pending' : ChargerConfig.of(r.chargers[i].cat!).label), if (r.chargers[i].cat != null) line('Reference power: ${ChargerConfig.of(r.chargers[i].cat!).power}'), if (r.chargers[i].conn.isNotEmpty) line(r.chargers[i].conn.map((v) => v == 'other' && r.chargers[i].otherConnector.trim().isNotEmpty ? 'Other: ${r.chargers[i].otherConnector.trim()}' : (connectors[v] ?? v)).join(' · ')), if (r.chargers[i].cat == null) line('Charger must be identified before final submission.')]), r.chargers[i].p1 == Phase1Charger.unknown ? null : '/compat/$i'),
           section('Charger ${i+1} price', Icons.currency_rupee, line(r.chargers[i].price == null ? 'Price pending' : '₹${r.chargers[i].price} · Provisional price'), r.chargers[i].cat == null ? null : '/price/$i'),
         ],
