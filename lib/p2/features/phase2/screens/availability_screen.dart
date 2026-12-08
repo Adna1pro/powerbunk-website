@@ -30,7 +30,7 @@ class _Option extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(selected: selected, button: true, child: Material(
       color: selected ? avTint : Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: selected ? avPurple : avBorder, width: 1.5)),
       clipBehavior: Clip.antiAlias, child: InkWell(onTap: onTap, child: Container(constraints: const BoxConstraints(minHeight: 116), padding: const EdgeInsets.all(14), child: Row(children: [
-    Container(width: 48, height: 48, decoration: BoxDecoration(color: selected ? const Color(0xFFEDE4FA) : const Color(0xFFF4F4F6), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: selected ? avPurple : avMuted, size: 28)),
+    Container(width: 48, height: 48, decoration: BoxDecoration(color: selected ? const Color(0xFFEBEBEB) : const Color(0xFFF4F4F6), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: selected ? avPurple : avMuted, size: 28)),
     const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: avText(15, weight: FontWeight.w600)), const SizedBox(height: 4), Text(sub, style: avText(12, color: avMuted))])),
     const SizedBox(width: 8), Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked, color: selected ? avPurple : avMuted, size: 21),
   ])))));

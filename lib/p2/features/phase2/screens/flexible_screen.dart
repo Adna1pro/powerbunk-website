@@ -34,7 +34,7 @@ class _FlexibleScreenState extends ConsumerState<FlexibleScreen> {
           Semantics(label: 'Go Live preview', child: Switch(
             value: _previewOnline,
             activeColor: Colors.white,
-            activeTrackColor: const Color(0xFF22C55E),
+            activeTrackColor: const Color(0xFF0A0A0A),
             inactiveThumbColor: Colors.white,
             inactiveTrackColor: const Color(0xFFB0B3BB),
             onChanged: (value) => setState(() => _previewOnline = value),

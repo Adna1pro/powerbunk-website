@@ -5,8 +5,8 @@ import '../../../core/theme/tokens.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
 
-const _accent = Color(0xFF6A1B9A);
-TextStyle _font(double size, {Color color = const Color(0xFF171923), FontWeight weight = FontWeight.w400}) => GoogleFonts.poppins(fontSize: size, color: color, fontWeight: weight);
+const _accent = Color(0xFF0A0A0A);
+TextStyle _font(double size, {Color color = const Color(0xFF0A0A0A), FontWeight weight = FontWeight.w400}) => GoogleFonts.poppins(fontSize: size, color: color, fontWeight: weight);
 
 
 class DashedBox extends StatelessWidget {
@@ -25,7 +25,7 @@ class DashedBox extends StatelessWidget {
         height: height,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xFFF7F3FC),
+          color: const Color(0xFFF4F4F4),
           borderRadius: BorderRadius.circular(radius),
         ),
         child: child,
@@ -129,7 +129,7 @@ class CleanPhotoCard extends StatelessWidget {
             radius: 10,
             onTap: onAdd,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 36, height: 36, decoration: const BoxDecoration(color: Color(0xFFEDE4FA), shape: BoxShape.circle), child: const Icon(Icons.photo_camera_outlined, size: 21, color: _accent)),
+              Container(width: 36, height: 36, decoration: const BoxDecoration(color: Color(0xFFEBEBEB), shape: BoxShape.circle), child: const Icon(Icons.photo_camera_outlined, size: 21, color: _accent)),
               const SizedBox(height: 8),
               Text('Add Photo',
                   style: _font(13, color: _accent, weight: FontWeight.w500)),

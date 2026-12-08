@@ -9,11 +9,11 @@ import '../router.dart';
 import '../state/registration_controller.dart';
 import '../widgets/charger_summary_card.dart';
 
-const _ink = Color(0xFF171923);
+const _ink = Color(0xFF0A0A0A);
 const _muted = Color(0xFF666666);
-const _purple = Color(0xFF6A1B9A);
+const _purple = Color(0xFF0A0A0A);
 const _border = Color(0xFFE0E0E5);
-const _tint = Color(0xFFF7F3FC);
+const _tint = Color(0xFFF4F4F4);
 TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color color = _ink}) => GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
 Widget _layout(BuildContext context, {required int step, required String title, required String desc, required bool enabled, required VoidCallback next, required Widget child}) => Scaffold(
     backgroundColor: Colors.white,
@@ -31,7 +31,7 @@ Widget _layout(BuildContext context, {required int step, required String title, 
         const SizedBox(height: 6), Text(desc,style: _type(13,color: _muted)), const SizedBox(height: 20), child,
       ]))),
       Padding(padding: const EdgeInsets.fromLTRB(18,10,18,16), child: Semantics(button: true, enabled: enabled, child: Container(height: 52,width: double.infinity,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),color: enabled ? null : const Color(0xFFB0B3BB),gradient: enabled ? const LinearGradient(colors: [Color(0xFFFF6500),Color(0xFFDC175D),Color(0xFF6000FF)]) : null),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),color: enabled ? null : const Color(0xFFB0B3BB),gradient: enabled ? const LinearGradient(colors: [Color(0xFF0A0A0A),Color(0xFF0A0A0A),Color(0xFF0A0A0A)]) : null),
           child: Material(color: Colors.transparent,borderRadius: BorderRadius.circular(12),clipBehavior: Clip.antiAlias,child: InkWell(onTap: enabled ? next : null,child: Center(child: Text('Continue',style: _type(16,weight: FontWeight.w500,color: Colors.white)))))))),
     ])));
 Widget _summary(String title,String subtitle,String origin) => Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(border: Border.all(color: _border),borderRadius: BorderRadius.circular(12)),child: Row(children: [
@@ -62,7 +62,7 @@ class _PriceState extends ConsumerState<PriceScreen> {
           SizedBox(width:(_ctl.text.length.clamp(2, 6).toInt()*21).toDouble(),child:TextField(controller:_ctl,textAlign:TextAlign.center,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly,LengthLimitingTextInputFormatter(6)],onChanged:(_)=>setState((){}),style:_type(32,weight:FontWeight.w600),decoration:const InputDecoration(filled:false,isDense:true,border:InputBorder.none,enabledBorder:InputBorder.none,focusedBorder:InputBorder.none,contentPadding:EdgeInsets.symmetric(vertical:8),hintText:'0'))),
           Text(' / unit',style:_type(12,color:_muted)),
         ])))),_adjust(Icons.add,sliderValue<spec.max ? ()=>_setText(((v ?? spec.def)+1).clamp(spec.min,spec.max).toInt()):null)]),
-        const SizedBox(height:12),SliderTheme(data:SliderTheme.of(context).copyWith(activeTrackColor:_purple,inactiveTrackColor:const Color(0xFFEDE5F5),thumbColor:_purple,overlayColor:_purple.withOpacity(.10),trackHeight:4),child:Slider(min:spec.min.toDouble(),max:spec.max.toDouble(),divisions:spec.max>spec.min ? spec.max-spec.min : null,value:sliderValue,onChanged:spec.max>spec.min ? (n)=>_setText(n.round()):null)),
+        const SizedBox(height:12),SliderTheme(data:SliderTheme.of(context).copyWith(activeTrackColor:_purple,inactiveTrackColor:const Color(0xFFEBEBEB),thumbColor:_purple,overlayColor:_purple.withOpacity(.10),trackHeight:4),child:Slider(min:spec.min.toDouble(),max:spec.max.toDouble(),divisions:spec.max>spec.min ? spec.max-spec.min : null,value:sliderValue,onChanged:spec.max>spec.min ? (n)=>_setText(n.round()):null)),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Text('₹${spec.min}',style:_type(13,color:_muted)),Text('₹${spec.max}',style:_type(13,color:_muted))]),
         const SizedBox(height:8),Text(valid ? 'Allowed price range per unit' : 'Enter a whole price between ₹${spec.min} and ₹${spec.max}.',textAlign:TextAlign.center,style:_type(11,color:valid ? _muted : Colors.red.shade700)),
       ])),const SizedBox(height:14),

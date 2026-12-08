@@ -10,7 +10,7 @@ import '../state/registration_controller.dart';
 import '../widgets/clean_photo_card.dart';
 import '../widgets/clean_photo_sheet.dart';
 
-const _ink = Color(0xFF171923);
+const _ink = Color(0xFF0A0A0A);
 TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color color = _ink}) => GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
 
 class PhotosScreen extends ConsumerWidget {
@@ -57,7 +57,7 @@ class PhotosScreen extends ConsumerWidget {
         )),
         Padding(padding: const EdgeInsets.fromLTRB(18, 10, 18, 16), child: Semantics(button: true, enabled: canContinue, child: Container(
           height: 52, width: double.infinity,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: canContinue ? null : const Color(0xFFB0B3BB), gradient: canContinue ? const LinearGradient(colors: [Color(0xFFFF6500), Color(0xFFDC175D), Color(0xFF6000FF)]) : null),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: canContinue ? null : const Color(0xFFB0B3BB), gradient: canContinue ? const LinearGradient(colors: [Color(0xFF0A0A0A), Color(0xFF0A0A0A), Color(0xFF0A0A0A)]) : null),
           child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(12), clipBehavior: Clip.antiAlias, child: InkWell(onTap: canContinue ? () => goAfterPhotos(context, ref) : null, child: Center(child: Text('Continue', style: _type(16, weight: FontWeight.w500, color: Colors.white))))),
         ))),
       ])),

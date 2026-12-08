@@ -263,11 +263,11 @@ class _TimeField extends StatelessWidget {
   );
 }
 
-const avInk = Color(0xFF171923);
+const avInk = Color(0xFF0A0A0A);
 const avMuted = Color(0xFF666666);
-const avPurple = Color(0xFF6A1B9A);
+const avPurple = Color(0xFF0A0A0A);
 const avBorder = Color(0xFFE0E0E5);
-const avTint = Color(0xFFF7F3FC);
+const avTint = Color(0xFFF4F4F4);
 TextStyle avText(double size, {FontWeight weight = FontWeight.w400, Color color = avInk}) =>
     GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
 
@@ -281,7 +281,7 @@ class AvailabilityAction extends StatelessWidget {
       child: Container(height: 52, width: double.infinity,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
               color: enabled ? null : const Color(0xFFB0B3BB),
-              gradient: enabled ? const LinearGradient(colors: [Color(0xFFFF6500), Color(0xFFDC175D), Color(0xFF6000FF)]) : null),
+              gradient: enabled ? const LinearGradient(colors: [Color(0xFF0A0A0A), Color(0xFF0A0A0A), Color(0xFF0A0A0A)]) : null),
           child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(12), clipBehavior: Clip.antiAlias,
               child: InkWell(onTap: enabled ? onPressed : null,
                   child: Center(child: Text(label, style: avText(16, weight: FontWeight.w500, color: Colors.white)))))));

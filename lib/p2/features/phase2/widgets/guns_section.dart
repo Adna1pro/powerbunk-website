@@ -6,11 +6,11 @@ import '../models/models.dart';
 import '../state/gun_actions.dart';
 import '../state/registration_controller.dart';
 
-const _ink = Color(0xFF171923);
+const _ink = Color(0xFF0A0A0A);
 const _muted = Color(0xFF666666);
-const _purple = Color(0xFF6A1B9A);
+const _purple = Color(0xFF0A0A0A);
 const _border = Color(0xFFE0E0E5);
-const _tint = Color(0xFFF7F3FC);
+const _tint = Color(0xFFF4F4F4);
 TextStyle _t(double s, {FontWeight w = FontWeight.w400, Color c = _ink}) =>
     GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c);
 
