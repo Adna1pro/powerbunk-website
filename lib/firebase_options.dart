@@ -61,7 +61,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCMIJgfK8U0H8HeRXwzi2ZvhwLTMJir8UY',
-    appId: '1:310018039344:android:e873524bde23b5e33d17f5',
+    appId: '1:310018039344:android:3a5d056dde60bb5e3d17f5',
     messagingSenderId: '310018039344',
     projectId: 'powerbunk-7ba9e',
     storageBucket: 'powerbunk-7ba9e.firebasestorage.app',

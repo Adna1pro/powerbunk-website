@@ -7,6 +7,42 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:310018039344:android:3a5d056dde60bb5e3d17f5",
+        "android_client_info": {
+          "package_name": "com.powerbunk.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "310018039344-3pkgek00b2nqmlbn3131jnf7okji8v8l.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCMIJgfK8U0H8HeRXwzi2ZvhwLTMJir8UY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "310018039344-3pkgek00b2nqmlbn3131jnf7okji8v8l.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "310018039344-nnvb8unjdcgthji5efcnvdr4lq53n252.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.powerbunk.host.powerbunkhost"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:310018039344:android:e873524bde23b5e33d17f5",
         "android_client_info": {
           "package_name": "com.powerbunk.host.powerbunkhost"
@@ -19,6 +55,14 @@
           "android_info": {
             "package_name": "com.powerbunk.host.powerbunkhost",
             "certificate_hash": "77a75eef1598025b502aa1273aade123908f6260"
+          }
+        },
+        {
+          "client_id": "310018039344-ggfmqf3062un9kvbifasbefr244gmmcd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.powerbunk.host.powerbunkhost",
+            "certificate_hash": "77a1c6bae47f6e1d70c7e9adccac45d75edb5c5d"
           }
         },
         {
