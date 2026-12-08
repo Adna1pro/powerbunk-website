@@ -1,0 +1,405 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/features/charge/charge_models.dart';
+import 'package:powerbunkhost/widgets/pb_button.dart';
+
+/// Small rounded label, e.g. "Public station".
+class ChargePill extends StatelessWidget {
+  const ChargePill({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: PbColors.purpleTint,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontFamily: PbText.family,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: PbColors.blue,
+        ),
+      ),
+    );
+  }
+}
+
+/// Card shown after picking a search result: name, address, distance and a
+/// Directions button.
+class ChargePlaceCard extends StatelessWidget {
+  const ChargePlaceCard({
+    super.key,
+    required this.picked,
+    required this.distance,
+    required this.onClose,
+    required this.onDirections,
+  });
+
+  final PickedPlace picked;
+  final String? distance;
+  final VoidCallback onClose;
+  final VoidCallback onDirections;
+
+  @override
+  Widget build(BuildContext context) {
+    final String line = [
+      if (picked.subtitle.isNotEmpty) picked.subtitle,
+      if (distance != null) distance!,
+    ].join(' · ');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+      decoration: BoxDecoration(
+        color: PbColors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x3314101F),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+            spreadRadius: -4,
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        picked.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: PbText.family,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          color: PbColors.indigo,
+                        ),
+                      ),
+                      if (line.isNotEmpty)
+                        Text(
+                          line,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: PbText.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onClose,
+                child: const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Icon(LucideIcons.x, size: 18, color: PbColors.muted),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: PbButton(
+              label: 'Directions',
+              icon: LucideIcons.navigation,
+              gradient: true,
+              onPressed: onDirections,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ChargeSheetHandle extends StatelessWidget {
+  const ChargeSheetHandle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 44,
+        height: 5,
+        decoration: BoxDecoration(
+          color: PbColors.line,
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+    );
+  }
+}
+
+/// 40px round button used inside the floating search bar.
+class ChargeBarButton extends StatelessWidget {
+  const ChargeBarButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.filled = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: filled ? PbColors.yellow : PbColors.white,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            icon,
+            size: 20,
+            color: filled ? Colors.white : PbColors.indigo,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One row of the nearby list. [mine] = my charger (orange number),
+/// otherwise a public station (purple number).
+class ChargeRowCard extends StatelessWidget {
+  const ChargeRowCard({
+    super.key,
+    required this.number,
+    required this.mine,
+    required this.name,
+    required this.subtitle,
+    required this.badge,
+    required this.selected,
+    required this.onTap,
+    required this.onOpen,
+  });
+
+  final int number;
+  final bool mine;
+  final String name;
+  final String subtitle;
+  final Widget badge;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: PbMotion.card,
+        padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
+        decoration: BoxDecoration(
+          color: PbColors.white,
+          borderRadius: BorderRadius.circular(PbRadii.row),
+          border: Border.all(
+            color: selected ? PbColors.blue : PbColors.line,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: mine ? PbColors.yellow : PbColors.blue,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '$number',
+                style: const TextStyle(
+                  fontFamily: PbText.family,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: PbText.family,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                      color: PbColors.indigo,
+                    ),
+                  ),
+                  if (subtitle.isNotEmpty)
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PbText.bodySmall,
+                    ),
+                  const SizedBox(height: 6),
+                  Align(alignment: Alignment.centerLeft, child: badge),
+                ],
+              ),
+            ),
+            Semantics(
+              button: true,
+              label: mine ? 'Open charger' : 'Show station details',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onOpen,
+                child: const Padding(
+                  padding: EdgeInsets.all(10),
+                  child: Icon(LucideIcons.chevronRight,
+                      size: 20, color: PbColors.muted),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ChargeAddDashed extends StatelessWidget {
+  const ChargeAddDashed({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Add new charger',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: CustomPaint(
+          painter: const ChargeDashedRRect(color: PbColors.blue, radius: 20),
+          child: Container(
+            height: 56,
+            alignment: Alignment.center,
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(LucideIcons.plus, size: 20, color: PbColors.blue),
+                SizedBox(width: 8),
+                Text(
+                  'Add new charger',
+                  style: TextStyle(
+                    fontFamily: PbText.family,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: PbColors.blue,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ChargeDashedRRect extends CustomPainter {
+  const ChargeDashedRRect({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Path path = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+        (Offset.zero & size).deflate(0.75),
+        Radius.circular(radius),
+      ));
+    final Paint paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final metric in path.computeMetrics()) {
+      double d = 0;
+      while (d < metric.length) {
+        canvas.drawPath(metric.extractPath(d, d + 6), paint);
+        d += 10;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant ChargeDashedRRect old) =>
+      old.color != color || old.radius != radius;
+}
+
+class ChargeProfileButton extends StatelessWidget {
+  const ChargeProfileButton({super.key, required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final String? photo = FirebaseAuth.instance.currentUser?.photoURL;
+    final Widget fallback = ChargeBarButton(
+      icon: LucideIcons.user,
+      label: 'Profile',
+      onTap: onTap,
+      filled: true,
+    );
+    if (photo == null || photo.isEmpty) return fallback;
+    return Semantics(
+      button: true,
+      label: 'Profile',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ClipOval(
+          child: Image.network(
+            photo,
+            width: 40,
+            height: 40,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => fallback,
+          ),
+        ),
+      ),
+    );
+  }
+}
