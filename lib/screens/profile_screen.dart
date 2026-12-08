@@ -343,6 +343,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const SizedBox(height: 28),
 
+                    const _Section('Account'),
                     const _Label('Phone number'),
                     _PhoneTile(text: _phoneShown, onEdit: _editPhone),
                     const SizedBox(height: 20),
@@ -365,8 +366,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 24),
                     _SaveStatus(status: _status),
                     const SizedBox(height: 28),
+                    const _Section('Preferences'),
                     const _Label('Open the app on'),
                     const _DefaultTabPicker(),
+                    const SizedBox(height: 28),
+                    const _Section('Help'),
                     const SizedBox(height: 20),
                     _SupportRow(
                       onTap: () => SupportLauncher.open?.call(),
@@ -520,7 +524,7 @@ class _Avatar extends StatelessWidget {
       width: 96,
       height: 96,
       decoration: const BoxDecoration(
-        color: PbColors.yellow,
+        color: PbColors.backdrop,
         shape: BoxShape.circle,
       ),
       clipBehavior: Clip.antiAlias,
@@ -558,7 +562,9 @@ class _ActionButton extends StatelessWidget {
       color: PbColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PbRadii.button),
-        side: BorderSide(color: danger ? PbColors.error : PbColors.line),
+        side: danger
+            ? BorderSide.none
+            : const BorderSide(color: PbColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(PbRadii.button),
@@ -828,6 +834,31 @@ class _SupportRow extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Small grey group heading, e.g. "ACCOUNT".
+class _Section extends StatelessWidget {
+  const _Section(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 12),
+      child: Text(
+        text.toUpperCase(),
+        style: const TextStyle(
+          fontFamily: PbText.family,
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.8,
+          color: PbColors.muted,
         ),
       ),
     );

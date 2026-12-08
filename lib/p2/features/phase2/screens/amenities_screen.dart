@@ -200,7 +200,7 @@ class _AmenitiesLayout extends StatelessWidget {
   final Widget child;
   final bool enabled;
   final VoidCallback next;
-  const _AmenitiesLayout({super.key, required this.title, required this.desc, required this.child, this.enabled = true, required this.next});
+  const _AmenitiesLayout({required this.title, required this.desc, required this.child, required this.next}) : enabled = true;
   @override
   Widget build(BuildContext context) => Scaffold(backgroundColor: Colors.white,
       body: SafeArea(child: Column(children: [

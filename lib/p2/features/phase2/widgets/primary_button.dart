@@ -28,7 +28,7 @@ class PrimaryButton extends StatelessWidget {
         boxShadow: on
             ? [
                 BoxShadow(
-                  color: Tk.primary.withOpacity(0.25),
+                  color: Tk.primary.withValues(alpha: 0.25),
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),

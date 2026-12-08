@@ -32,7 +32,7 @@ class SelectionRow extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: Tk.purple.withOpacity(0.08),
+              color: Tk.purple.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: Tk.purple, size: 22),

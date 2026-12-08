@@ -104,7 +104,7 @@ class AvailabilityEditor extends StatelessWidget {
               decoration: BoxDecoration(
                 color: same(value.days, e.value.intersection(allowedDays ?? e.value)) &&
                     value.days.isNotEmpty
-                    ? avPurple.withOpacity(0.10)
+                    ? avPurple.withValues(alpha: 0.10)
                     : Colors.white,
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: avBorder, width: 1.5),
@@ -157,7 +157,7 @@ class AvailabilityEditor extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: avPurple.withOpacity(0.06),
+          color: avPurple.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(children: [

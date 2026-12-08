@@ -22,7 +22,7 @@ class SelectTick extends StatelessWidget {
 }
 
 BoxDecoration selectionDecoration(bool selected) => BoxDecoration(
-      color: selected ? Tk.primary.withOpacity(0.045) : Tk.surface,
+      color: selected ? Tk.primary.withValues(alpha: 0.045) : Tk.surface,
       borderRadius: BorderRadius.circular(Tk.rCard),
       border: Border.all(color: selected ? Tk.primary : Tk.border, width: 1.5),
     );

@@ -55,14 +55,12 @@ class OnboardingState extends ChangeNotifier {
         HostRegistrationService? registration,
         LocationService? location,
         PlacesService? places,
-        UserRepository? users,
-        ChargerRepository? chargers,
+        this._users,
+        this._chargers,
         OnboardingStep initialStep = OnboardingStep.phone,
       })  : _registration = registration ?? MockHostRegistrationService(),
         _loc = location ?? LocationService(),
-        _places = places ?? PlacesService(),
-        _users = users,
-        _chargers = chargers {
+        _places = places ?? PlacesService() {
     _step = initialStep;
     _loadDefaultTab();
 

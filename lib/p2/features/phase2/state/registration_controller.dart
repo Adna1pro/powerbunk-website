@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/charger_config.dart';
 import '../data/repositories.dart';
 import '../models/models.dart';
-import '../models/gun.dart';
 import 'gun_actions.dart';
 
 

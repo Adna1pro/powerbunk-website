@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../core/assets/asset_registry.dart';
 import '../router.dart';
 import '../state/registration_controller.dart';
@@ -52,7 +51,7 @@ class _State extends ConsumerState<PropertyDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final reg = ref.watch(regProvider);
-    final items = _vehicles;
+    const items = _vehicles;
     final ctrl = ref.read(regProvider.notifier);
     final ok = reg.name.trim().isNotEmpty && reg.vehicles.isNotEmpty;
     final outline = OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: _border));

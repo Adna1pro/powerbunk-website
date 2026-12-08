@@ -10,12 +10,10 @@ import 'package:powerbunkhost/services/user_repository.dart';
 /// sign out / delete; the screens just need to close the Profile page.
 class AccountService {
   AccountService({
-    required UserRepository users,
-    required ChargerRepository chargers,
+    required this._users,
+    required this._chargers,
     FirebaseAuth? auth,
-  })  : _users = users,
-        _chargers = chargers,
-        _auth = auth ?? FirebaseAuth.instance;
+  })  : _auth = auth ?? FirebaseAuth.instance;
 
   final UserRepository _users;
   final ChargerRepository _chargers;

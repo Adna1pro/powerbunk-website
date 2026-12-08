@@ -26,8 +26,8 @@ class MobileScreenLayout extends StatelessWidget {
     return Scaffold(
       backgroundColor: Tk.surface,
       body: Stack(children: [
-        Positioned(top: -130, right: -110, child: _Glow(Tk.primary.withOpacity(0.10), 340)),
-        Positioned(top: -90, right: 50, child: _Glow(Tk.purple.withOpacity(0.09), 290)),
+        Positioned(top: -130, right: -110, child: _Glow(Tk.primary.withValues(alpha: 0.10), 340)),
+        Positioned(top: -90, right: 50, child: _Glow(Tk.purple.withValues(alpha: 0.09), 290)),
         SafeArea(
           child: Column(children: [
             OnboardingHeader(step: step, onBack: onBack),
@@ -74,7 +74,7 @@ class _Glow extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [color, color.withOpacity(0)]),
+            gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
           ),
         ),
       );

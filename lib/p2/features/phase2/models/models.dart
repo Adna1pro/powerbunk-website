@@ -163,7 +163,7 @@ class Charger {
     'price': price,
     'idStatus': idStatus.name,
     'seen': seen,
-    'override': this.override?.toJson(),
+    'override': override?.toJson(),
     'online': online,
     'verification': verification,
     'guns': guns.map((g) => g.toJson()).toList(),

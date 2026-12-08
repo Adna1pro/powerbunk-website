@@ -16,7 +16,7 @@ class EvIllustration extends StatelessWidget {
           height: 140,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Tk.primary.withOpacity(0.08),
+            color: Tk.primary.withValues(alpha: 0.08),
           ),
         ),
         AssetRegistry.image('ev_charging', height: 150),

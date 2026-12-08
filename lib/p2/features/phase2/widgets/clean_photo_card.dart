@@ -2,7 +2,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../core/theme/tokens.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
 
 const _accent = Color(0xFF0A0A0A);
@@ -20,7 +19,7 @@ class DashedBox extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
     child: CustomPaint(
-      foregroundPainter: _DashPainter(_accent.withOpacity(0.35), radius),
+      foregroundPainter: _DashPainter(_accent.withValues(alpha: 0.35), radius),
       child: Container(
         height: height,
         alignment: Alignment.center,
@@ -96,7 +95,7 @@ class CleanPhotoCard extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: _accent.withOpacity(0.08),
+              color: _accent.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: _accent, size: 20),
@@ -198,7 +197,7 @@ class _Thumb extends StatelessWidget {
         ),
         if (p.state == PhotoState.uploading)
           Container(
-            color: Colors.white.withOpacity(0.75),
+            color: Colors.white.withValues(alpha: 0.75),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               const SizedBox(
                 width: 20,
@@ -213,7 +212,7 @@ class _Thumb extends StatelessWidget {
           GestureDetector(
             onTap: onRetry,
             child: Container(
-              color: Colors.black.withOpacity(0.6),
+              color: Colors.black.withValues(alpha: 0.6),
               alignment: Alignment.center,
               child: const Text('Failed · Retry',
                   textAlign: TextAlign.center,
@@ -242,7 +241,7 @@ class _Thumb extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.92),
+                  color: Colors.white.withValues(alpha: 0.92),
                   borderRadius: BorderRadius.circular(5),
                 ),
                 child: Text('Replace',

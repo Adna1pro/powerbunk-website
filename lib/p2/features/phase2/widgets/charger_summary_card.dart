@@ -74,7 +74,7 @@ class ChargerSummaryCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Tk.purple.withOpacity(0.08),
+                  color: Tk.purple.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(Tk.rPill),
                 ),
                 child: Text(chip!,
@@ -102,7 +102,7 @@ class ChargerSummaryCard extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: Tk.purple.withOpacity(0.08),
+              color: Tk.purple.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(Icons.ev_station_outlined, color: Tk.purple),
