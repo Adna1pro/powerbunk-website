@@ -331,7 +331,7 @@ class _SkeletonState extends State<_Skeleton>
           gradient: LinearGradient(
             colors: const [
               Color(0xFFEEEEEE),
-              Color(0xFFF8F4EC),
+              Color(0xFFF4F4F4),
               Color(0xFFEEEEEE),
             ],
             tileMode: TileMode.repeated,

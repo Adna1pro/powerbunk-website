@@ -47,17 +47,6 @@ class PbScreenLayout extends StatelessWidget {
       backgroundColor: PbColors.cream,
       body: Stack(
         children: [
-          // Two soft glows in the top-right corner (orange and purple).
-          Positioned(
-            top: -130,
-            right: -110,
-            child: _Glow(PbColors.yellow.withAlpha(26), 340),
-          ),
-          Positioned(
-            top: -90,
-            right: 50,
-            child: _Glow(PbColors.blue.withAlpha(23), 290),
-          ),
           SafeArea(
             bottom: false,
             child: Column(
@@ -161,28 +150,6 @@ class _StepBar extends StatelessWidget {
             ),
           );
         }),
-      ),
-    );
-  }
-}
-
-/// Soft radial circle used as a background glow.
-class _Glow extends StatelessWidget {
-  const _Glow(this.color, this.size);
-
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [color, color.withAlpha(0)]),
-        ),
       ),
     );
   }

@@ -62,7 +62,7 @@ class OptionRow extends StatelessWidget {
                   height: 76,
                   child: thumb ??
                       ColoredBox(
-                        color: const Color(0xFFEADFCB),
+                        color: const Color(0xFFEBEBEB),
                         child: Image.asset(
                           imageAsset!,
                           fit: BoxFit.cover,

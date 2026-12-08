@@ -15,7 +15,7 @@ const _muted = Color(0xFF666666);
 const _purple = Color(0xFF0A0A0A);
 const _border = Color(0xFFE0E0E5);
 const _tint = Color(0xFFF4F4F4);
-TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color color = _ink}) => GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
+TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color color = _ink}) => TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color);
 Widget _layout(BuildContext context, {required int step, required String title, required String desc, required bool enabled, required VoidCallback next, required Widget child}) => Scaffold(
     backgroundColor: Colors.white,
     body: SafeArea(child: Column(children: [

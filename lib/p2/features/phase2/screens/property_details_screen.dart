@@ -24,7 +24,7 @@ const _muted = Color(0xFF666666);
 const _border = Color(0xFFDADADA);
 const _purple = Color(0xFF0A0A0A);
 TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color color = _ink}) =>
-    GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
+    TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color);
 
 class PropertyDetailsScreen extends ConsumerStatefulWidget {
   const PropertyDetailsScreen({super.key});

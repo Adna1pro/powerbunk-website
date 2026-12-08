@@ -26,7 +26,7 @@ class MapPainter extends CustomPainter {
     // Land
     canvas.drawRect(
       const Rect.fromLTWH(0, 0, vbW, vbH),
-      Paint()..color = const Color(0xFFF3EBDD),
+      Paint()..color = const Color(0xFFF4F4F4),
     );
 
     // Sea strip (blue at 13%)
@@ -37,7 +37,7 @@ class MapPainter extends CustomPainter {
       ..lineTo(282, 262)
       ..quadraticBezierTo(252, 142, 262, 0)
       ..close();
-    canvas.drawPath(sea, Paint()..color = const Color(0x216A00FF));
+    canvas.drawPath(sea, Paint()..color = const Color(0x00000000));
 
     // City blocks (ink at 6%)
     const blocks = <List<double>>[

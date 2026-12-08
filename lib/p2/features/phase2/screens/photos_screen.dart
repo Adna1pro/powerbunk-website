@@ -11,7 +11,7 @@ import '../widgets/clean_photo_card.dart';
 import '../widgets/clean_photo_sheet.dart';
 
 const _ink = Color(0xFF0A0A0A);
-TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color color = _ink}) => GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
+TextStyle _type(double size, {FontWeight weight = FontWeight.w400, Color color = _ink}) => TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color);
 
 class PhotosScreen extends ConsumerWidget {
   const PhotosScreen({super.key});

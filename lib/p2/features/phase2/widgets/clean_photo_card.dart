@@ -6,7 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
 
 const _accent = Color(0xFF0A0A0A);
-TextStyle _font(double size, {Color color = const Color(0xFF0A0A0A), FontWeight weight = FontWeight.w400}) => GoogleFonts.poppins(fontSize: size, color: color, fontWeight: weight);
+TextStyle _font(double size, {Color color = const Color(0xFF0A0A0A), FontWeight weight = FontWeight.w400}) => TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, color: color, fontWeight: weight);
 
 
 class DashedBox extends StatelessWidget {
@@ -113,7 +113,7 @@ class CleanPhotoCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F2F4),
+              color: const Color(0xFFF4F4F4),
               borderRadius: BorderRadius.circular(5),
             ),
             child: Text(

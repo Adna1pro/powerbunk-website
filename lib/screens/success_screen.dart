@@ -187,7 +187,7 @@ class _SuccessScreenState extends State<SuccessScreen>
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
-                  colors: [Color(0x40FF6B00), Color(0x00FF6B00)],
+                  colors: [Color(0x14000000), Color(0x00000000)],
                 ),
               ),
             ),

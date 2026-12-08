@@ -12,7 +12,7 @@ const _purple = Color(0xFF0A0A0A);
 const _border = Color(0xFFE0E0E5);
 const _tint = Color(0xFFF4F4F4);
 TextStyle _t(double s, {FontWeight w = FontWeight.w400, Color c = _ink}) =>
-    GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c);
+    TextStyle(fontFamily: 'PlusJakartaSans', fontSize: s, fontWeight: w, color: c);
 
 /// Guns (add, connector, in service) and the manufacturer serial.
 class GunsSection extends ConsumerWidget {

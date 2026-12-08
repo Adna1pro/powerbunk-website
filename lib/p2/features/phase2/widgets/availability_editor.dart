@@ -200,7 +200,7 @@ class _DayPill extends StatelessWidget {
         ),
         child: Text(label,
             maxLines: 1,
-            style: GoogleFonts.poppins(
+            style: TextStyle(fontFamily: 'PlusJakartaSans', 
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
               color: selected ? Colors.white : avInk,
@@ -269,7 +269,7 @@ const avPurple = Color(0xFF0A0A0A);
 const avBorder = Color(0xFFE0E0E5);
 const avTint = Color(0xFFF4F4F4);
 TextStyle avText(double size, {FontWeight weight = FontWeight.w400, Color color = avInk}) =>
-    GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
+    TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, fontWeight: weight, color: color);
 
 class AvailabilityAction extends StatelessWidget {
   final String label;
