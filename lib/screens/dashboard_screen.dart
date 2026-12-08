@@ -23,6 +23,7 @@ import 'package:powerbunkhost/widgets/charger_edit_sheet.dart';
 import 'package:powerbunkhost/widgets/notifications_sheet.dart';
 import 'package:powerbunkhost/widgets/pb_nav_bar.dart';
 import 'package:provider/provider.dart';
+import 'package:powerbunkhost/services/support_launcher.dart';
 
 /// The host's home after onboarding: Host / Charge / Support tabs.
 /// Owns the live Firestore streams and passes the data down to the tabs.
@@ -56,6 +57,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     _repo = context.read<ChargerRepository>();
+    SupportLauncher.open = _openSupport;
     _users = context.read<UserRepository>();
     // Streams are created once here, never inside build().
     if (_uid.isEmpty) {
@@ -75,6 +77,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    if (SupportLauncher.open == _openSupport) SupportLauncher.open = null;
     _stageSub?.cancel();
     _focus.dispose();
     super.dispose();
@@ -102,6 +105,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
           .doc(c.id),
     ),
   );
+  /// Support is a normal page now, not a tab. Opened from Profile and from
+  /// the PB logo on Charge.
+  void _openSupport() {
+    if (!mounted) return;
+    final HomeData data = HomeData(
+      chargers: _lastChargers,
+      loading: false,
+      hasError: false,
+      firstName: _lastFirst,
+      profileIncomplete: false,
+      notifCount: _latestNotifs.length,
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          backgroundColor: PbColors.white,
+          appBar: AppBar(
+            backgroundColor: PbColors.white,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: PbColors.ink),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ),
+          body: SupportTab(data: data, onProfile: _openProfile),
+        ),
+      ),
+    );
+  }
   void _openProfile() => openProfile(context);
 
   void _showOnMap(Charger c) {
@@ -280,7 +313,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   );
 
                   return IndexedStack(
-                    index: tab.index,
+                    index: tab.index.clamp(0, 1),
                     children: [
                       HostTab(
                         data: data,
@@ -299,7 +332,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         onBell: _openNotifications,
                         onProfile: _openProfile,
                       ),
-                      SupportTab(data: data, onProfile: _openProfile),
                     ],
                   );
                 },

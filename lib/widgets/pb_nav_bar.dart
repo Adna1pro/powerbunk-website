@@ -1,9 +1,10 @@
+// lib/widgets/pb_nav_bar.dart
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 
-/// Host / Charge / Support bar. A gradient indicator slides under the
-/// active tab.
+/// Host / Charge bar. Flat white bar with a hairline on top, and a slim
+/// black indicator that slides under the active tab.
 class PbNavBar extends StatelessWidget {
   const PbNavBar({super.key, required this.index, required this.onChanged});
 
@@ -11,9 +12,8 @@ class PbNavBar extends StatelessWidget {
   final ValueChanged<int> onChanged;
 
   static const List<(IconData, String)> _items = [
-    (LucideIcons.zap, 'Host'),
+    (LucideIcons.house, 'Host'),
     (LucideIcons.mapPin, 'Charge'),
-    (LucideIcons.phone, 'Support'),
   ];
 
   @override
@@ -24,35 +24,28 @@ class PbNavBar extends StatelessWidget {
       padding: EdgeInsets.only(bottom: bottom),
       decoration: const BoxDecoration(
         color: PbColors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x1A14101F),
-            blurRadius: 24,
-            offset: Offset(0, -6),
-          ),
-        ],
+        border: Border(top: BorderSide(color: PbColors.line)),
       ),
       child: SizedBox(
-        height: 68,
+        height: 64,
         child: Stack(
           children: [
-            // Sliding indicator: x goes -1, 0, 1 for the three tabs.
+            // Sliding indicator: x goes -1 for the first tab, 1 for the second.
             AnimatedAlign(
               duration: PbMotion.slide,
               curve: PbMotion.curve,
-              alignment: Alignment(-1.0 + index, 0),
+              alignment: Alignment(index == 0 ? -1.0 : 1.0, 0),
               child: FractionallySizedBox(
-                widthFactor: 1 / 3,
+                widthFactor: 1 / _items.length,
                 child: Align(
-                  alignment: Alignment.bottomCenter,
+                  alignment: Alignment.topCenter,
                   child: Container(
-                    width: 28,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 6),
-                    decoration: BoxDecoration(
-                      gradient: PbColors.brandGradient,
-                      borderRadius: BorderRadius.circular(3),
+                    width: 32,
+                    height: 3,
+                    decoration: const BoxDecoration(
+                      color: PbColors.ink,
+                      borderRadius:
+                      BorderRadius.vertical(bottom: Radius.circular(3)),
                     ),
                   ),
                 ),
@@ -72,7 +65,7 @@ class PbNavBar extends StatelessWidget {
                       onTap: () => onChanged(i),
                       child: TweenAnimationBuilder<Color?>(
                         tween: ColorTween(
-                          end: on ? PbColors.blue : PbColors.muted,
+                          end: on ? PbColors.ink : PbColors.muted,
                         ),
                         duration: PbMotion.quick,
                         builder: (context, c, _) => Column(
@@ -85,7 +78,8 @@ class PbNavBar extends StatelessWidget {
                               style: TextStyle(
                                 fontFamily: PbText.family,
                                 fontSize: 12,
-                                fontWeight: FontWeight.w800,
+                                fontWeight:
+                                on ? FontWeight.w800 : FontWeight.w600,
                                 color: c,
                               ),
                             ),
