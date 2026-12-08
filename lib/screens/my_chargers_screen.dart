@@ -1,39 +1,69 @@
-// lib/widgets/charger_status_badge.dart
+// lib/screens/my_chargers_screen.dart
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/charger.dart';
+import 'package:powerbunkhost/widgets/charger_card.dart';
 
-/// Status pill. Live is solid black with white text; every other status
-/// is light grey with black text. A check means passed review, a clock
-/// means still in review.
-class ChargerStatusBadge extends StatelessWidget {
-  const ChargerStatusBadge({super.key, required this.charger});
+/// Full list of the host's chargers. Each action closes this screen first,
+/// so the Host tab shows fresh data when you come back.
+class MyChargersScreen extends StatelessWidget {
+  const MyChargersScreen({
+    super.key,
+    required this.chargers,
+    required this.firstName,
+    required this.onEdit,
+    required this.onShowOnMap,
+    required this.onDetails,
+  });
 
-  final Charger charger;
+  final List<Charger> chargers;
+  final String firstName;
+  final void Function(Charger) onEdit;
+  final void Function(Charger) onShowOnMap;
+  final void Function(Charger) onDetails;
 
   @override
   Widget build(BuildContext context) {
-    final bool live = charger.stage == ChargerStage.live;
-    final Color bg = live ? PbColors.ink : PbColors.backdrop;
-    final Color fg = live ? PbColors.white : PbColors.ink;
+    void closeThen(VoidCallback action) {
+      Navigator.of(context).pop();
+      action();
+    }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(PbRadii.chip),
+    return Scaffold(
+      backgroundColor: PbColors.white,
+      appBar: AppBar(
+        backgroundColor: PbColors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: PbColors.ink),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
         children: [
-          Icon(charger.isApproved ? LucideIcons.check : LucideIcons.clock,
-              size: 13, color: fg),
-          const SizedBox(width: 5),
+          const Text('My chargers', style: PbText.h1),
+          const SizedBox(height: 6),
           Text(
-            charger.statusLabel,
-            style: PbText.chip.copyWith(fontSize: 12, color: fg),
+            chargers.length == 1
+                ? '1 charging space listed'
+                : '${chargers.length} charging spaces listed',
+            style: PbText.body,
           ),
+          const SizedBox(height: 20),
+          for (final Charger c in chargers) ...[
+            ChargerCard(
+              charger: c,
+              name: c.displayName(firstName),
+              address:
+                  c.addressTitle.isNotEmpty ? c.addressTitle : c.addressSubtitle,
+              onTap: () => closeThen(() => onEdit(c)),
+              onMap: () => closeThen(() => onShowOnMap(c)),
+              onDetails: () => closeThen(() => onDetails(c)),
+            ),
+            const SizedBox(height: 12),
+          ],
         ],
       ),
     );
