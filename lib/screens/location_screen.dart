@@ -1,3 +1,4 @@
+// lib/screens/location_screen.dart
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -9,9 +10,7 @@ import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/location_card.dart';
 import 'package:powerbunkhost/widgets/location_map.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
-import 'package:powerbunkhost/widgets/pb_footer.dart';
-import 'package:powerbunkhost/widgets/pb_header.dart';
-import 'package:powerbunkhost/widgets/progress_bar.dart';
+import 'package:powerbunkhost/widgets/pb_screen_layout.dart';
 import 'package:provider/provider.dart';
 
 class LocationScreen extends StatefulWidget {
@@ -179,94 +178,69 @@ class _LocationScreenState extends State<LocationScreen>
     }
     _wasLoading = s.cardLoading;
 
-    return Scaffold(
-      backgroundColor: PbColors.cream,
-      body: SafeArea(
-        bottom: false,
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: () => FocusScope.of(context).unfocus(),
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      PbHeader(
-                        onBack: s.back,
-                        center: const ProgressBar(step: 3),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Where is your charging space?',
-                        style: PbText.h1,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Confirm the location where your charger or socket is available.',
-                        style: PbText.body,
-                      ),
-                      _SearchField(
-                        controller: _search,
-                        onChanged: _onQuery,
-                        hint: s.needsSearch
-                            ? 'Search your address...'
-                            : 'Search another address...',
-                      ),
-                      AnimatedSize(
-                        duration: PbMotion.card,
-                        curve: PbMotion.curve,
-                        alignment: Alignment.topCenter,
-                        child: matches.isEmpty
-                            ? (s.searchError == null
-                            ? const SizedBox(width: double.infinity)
-                            : Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Text(s.searchError!,
-                              style: PbText.message),
-                        ))
-                            : _Results(matches: matches, onPick: _pick),
-                      ),
-                      LocationMap(
-                        center: s.center,
-                        moveSeq: s.moveSeq,
-                        statusLabel: s.mapStatus,
-                        statusDone: s.mapStatusDone,
-                        onPinMoved: s.pinMoved,
-                        onRecenter: s.recenter,
-                        showMyLocation: s.locationGranted,
-                        locked: s.needsSearch,
-                      ),
-                      KeyedSubtree(
-                        key: _cardKey,
-                        child: LocationCard(
-                          loading: s.cardLoading,
-                          tag: s.tagLabel,
-                          title: s.locationTitle,
-                          subtitle: s.locationSubtitle,
-                          selected: s.locationSelected,
-                          onUse: _useAndContinue,
-                          needsSearch: s.needsSearch,
-                          message: _messageFor(s.locationIssue),
-                          actionLabel: _actionLabelFor(s.locationIssue),
-                          onAction: _actionFor(s),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: PbScreenLayout(
+        step: 3,
+        title: 'Where is your charging space?',
+        description:
+        'Confirm the location where your charger or socket is available.',
+        onBack: s.back,
+        cta: PbButton(
+          label: 'Confirm location',
+          loading: s.saving,
+          onPressed: s.locationSelected ? _confirm : null,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SearchField(
+              controller: _search,
+              onChanged: _onQuery,
+              hint: s.needsSearch
+                  ? 'Search your address...'
+                  : 'Search another address...',
+            ),
+            AnimatedSize(
+              duration: PbMotion.card,
+              curve: PbMotion.curve,
+              alignment: Alignment.topCenter,
+              child: matches.isEmpty
+                  ? (s.searchError == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(s.searchError!, style: PbText.message),
+              ))
+                  : _Results(matches: matches, onPick: _pick),
+            ),
+            LocationMap(
+              center: s.center,
+              moveSeq: s.moveSeq,
+              statusLabel: s.mapStatus,
+              statusDone: s.mapStatusDone,
+              onPinMoved: s.pinMoved,
+              onRecenter: s.recenter,
+              showMyLocation: s.locationGranted,
+              locked: s.needsSearch,
+            ),
+            KeyedSubtree(
+              key: _cardKey,
+              child: LocationCard(
+                loading: s.cardLoading,
+                tag: s.tagLabel,
+                title: s.locationTitle,
+                subtitle: s.locationSubtitle,
+                selected: s.locationSelected,
+                onUse: _useAndContinue,
+                needsSearch: s.needsSearch,
+                message: _messageFor(s.locationIssue),
+                actionLabel: _actionLabelFor(s.locationIssue),
+                onAction: _actionFor(s),
               ),
-              PbFooter(
-                child: PbButton(
-                    label: 'Confirm location',
-                    loading: s.saving,
-                    onPressed: s.locationSelected ? _confirm : null
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

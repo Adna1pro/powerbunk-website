@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
+import 'package:powerbunkhost/widgets/pb_glows.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_text_field.dart';
@@ -82,8 +83,9 @@ class _PhoneScreenState extends State<PhoneScreen> {
     return Scaffold(
       backgroundColor: PbColors.cream,
       resizeToAvoidBottomInset: true, // everything lifts with the keyboard
-      body: SafeArea(
-        bottom: false,
+      body: PbGlowBackdrop(
+        child: SafeArea(
+          bottom: false,
         child: LayoutBuilder(
           builder: (context, c) {
             final double illH =
@@ -193,6 +195,7 @@ class _PhoneScreenState extends State<PhoneScreen> {
               ),
             );
           },
+        ),
         ),
       ),
     );

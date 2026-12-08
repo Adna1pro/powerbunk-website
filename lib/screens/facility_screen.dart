@@ -1,3 +1,4 @@
+// lib/screens/facility_screen.dart
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -5,9 +6,7 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/option_row.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
-import 'package:powerbunkhost/widgets/pb_footer.dart';
-import 'package:powerbunkhost/widgets/pb_header.dart';
-import 'package:powerbunkhost/widgets/progress_bar.dart';
+import 'package:powerbunkhost/widgets/pb_screen_layout.dart';
 import 'package:powerbunkhost/widgets/selection_card.dart';
 import 'package:provider/provider.dart';
 
@@ -64,75 +63,54 @@ class _FacilityScreenState extends State<FacilityScreen> {
     final s = context.watch<OnboardingState>();
     final bool evOpen = s.facility == FacilityType.ev;
 
-    return Scaffold(
-      backgroundColor: PbColors.cream,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    PbHeader(
-                      onBack: s.back,
-                      center: const ProgressBar(step: 2),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text('What will you list?', style: PbText.h1),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Choose the type of charging facility available at your property.',
-                      style: PbText.body,
-                    ),
-                    SelectionCard(
-                      imageAsset: 'assets/socket.jpg',
-                      imageHeight: 128,
-                      title: 'Home Socket',
-                      description: 'A suitable power socket for EV charging.',
-                      selected: s.facility == FacilityType.socket,
-                      onTap: _onSocket,
-                    ),
-                    SelectionCard(
-                      imageAsset: 'assets/wallbox.jpg',
-                      imageAlignment: const Alignment(0.2, -0.3), // 60% 35%
-                      imageHeight: 128,
-                      title: 'EV Charger',
-                      description: 'A dedicated EV charging unit.',
-                      selected: evOpen,
-                      onTap: _onEv,
-                    ),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 500),
-                      curve: PbMotion.curve,
-                      alignment: Alignment.topCenter,
-                      child: evOpen
-                          ? _ChargerList(
-                        selected: s.charger,
-                        onSelect: s.selectCharger,
-                        // DC Fast Charger is offered to commercial hosts only.
-                        showDcFast: s.property == PropertyType.commercial,
-                      )
-                          : const SizedBox(width: double.infinity),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            PbFooter(
-              // Home Socket has no sub-choice, so it can continue right away
-              // (this matters when coming back to this screen, e.g. to edit).
-              visible: s.charger != null || s.facility == FacilityType.socket,
-              child: PbButton(
-                label: 'Continue',
-                onPressed: () => s.goTo(OnboardingStep.location),
-              ),
-            ),
-          ],
-        ),
+    return PbScreenLayout(
+      step: 2,
+      title: 'What will you list?',
+      description:
+      'Choose the type of charging facility available at your property.',
+      onBack: s.back,
+      scrollController: _scroll,
+      // Home Socket has no sub-choice, so it can continue right away
+      // (this matters when coming back to this screen, e.g. to edit).
+      ctaVisible: s.charger != null || s.facility == FacilityType.socket,
+      cta: PbButton(
+        label: 'Continue',
+        onPressed: () => s.goTo(OnboardingStep.location),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SelectionCard(
+            imageAsset: 'assets/socket.jpg',
+            imageHeight: 128,
+            title: 'Home Socket',
+            description: 'A suitable power socket for EV charging.',
+            selected: s.facility == FacilityType.socket,
+            onTap: _onSocket,
+          ),
+          SelectionCard(
+            imageAsset: 'assets/wallbox.jpg',
+            imageAlignment: const Alignment(0.2, -0.3),
+            imageHeight: 128,
+            title: 'EV Charger',
+            description: 'A dedicated EV charging unit.',
+            selected: evOpen,
+            onTap: _onEv,
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 500),
+            curve: PbMotion.curve,
+            alignment: Alignment.topCenter,
+            child: evOpen
+                ? _ChargerList(
+              selected: s.charger,
+              onSelect: s.selectCharger,
+              // DC Fast Charger is offered to commercial hosts only.
+              showDcFast: s.property == PropertyType.commercial,
+            )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
       ),
     );
   }
@@ -168,7 +146,7 @@ class _ChargerList extends StatelessWidget {
         ),
         OptionRow(
           imageAsset: 'assets/wallbox.jpg',
-          imageAlignment: const Alignment(0.2, -0.3), // 60% 35%
+          imageAlignment: const Alignment(0.2, -0.3),
           title: 'AC Wallbox Charger',
           description: 'A charger fixed to the wall.',
           selected: selected == ChargerType.wallbox,
@@ -176,7 +154,7 @@ class _ChargerList extends StatelessWidget {
         ),
         OptionRow(
           imageAsset: 'assets/portable.jpg',
-          imageAlignment: const Alignment(-0.1, 0), // 45% 50%
+          imageAlignment: const Alignment(-0.1, 0),
           title: 'Portable Charger',
           description: 'A charger you can carry and plug in.',
           selected: selected == ChargerType.portable,
