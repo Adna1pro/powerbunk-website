@@ -1,5 +1,6 @@
 import 'dart:async';
-
+import 'package:powerbunkhost/services/support_launcher.dart';
+import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -363,6 +364,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _PhoneTile(text: _savedEmail.isEmpty ? '-' : _savedEmail),
                     const SizedBox(height: 24),
                     _SaveStatus(status: _status),
+                    const SizedBox(height: 28),
+                    const _Label('Open the app on'),
+                    const _DefaultTabPicker(),
+                    const SizedBox(height: 20),
+                    _SupportRow(
+                      onTap: () => SupportLauncher.open?.call(),
+                    ),
                     const SizedBox(height: 36),
                     if (kShowLogout) ...[
                       _ActionButton(
@@ -721,6 +729,104 @@ class _PhoneSheetState extends State<_PhoneSheet> {
                 onPressed: _valid ? () => Navigator.of(context).pop(_ctl.text) : null,
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Two pills: which tab the app opens on.
+class _DefaultTabPicker extends StatelessWidget {
+  const _DefaultTabPicker();
+
+  @override
+  Widget build(BuildContext context) {
+    final HomeTab current =
+    context.select<OnboardingState, HomeTab>((s) => s.defaultTab);
+
+    Widget pill(HomeTab t, String label, IconData icon) {
+      final bool on = t == current;
+      return Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => context.read<OnboardingState>().setDefaultTab(t),
+          child: AnimatedContainer(
+            duration: PbMotion.quick,
+            height: 52,
+            decoration: BoxDecoration(
+              color: on ? PbColors.ink : PbColors.white,
+              borderRadius: BorderRadius.circular(PbRadii.chip),
+              border: Border.all(color: on ? PbColors.ink : PbColors.line),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon,
+                    size: 18, color: on ? PbColors.white : PbColors.ink),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: PbText.family,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: on ? PbColors.white : PbColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        pill(HomeTab.host, 'Host', LucideIcons.house),
+        const SizedBox(width: 12),
+        pill(HomeTab.charge, 'Charge', LucideIcons.mapPin),
+      ],
+    );
+  }
+}
+
+/// "Support" row: same outline as the other rows, opens the Support page.
+class _SupportRow extends StatelessWidget {
+  const _SupportRow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: PbColors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PbRadii.field),
+        side: const BorderSide(color: PbColors.line),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(PbRadii.field),
+        onTap: onTap,
+        child: SizedBox(
+          height: PbSpace.inputHeight,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Row(
+              children: [
+                const Icon(LucideIcons.phone, size: 20, color: PbColors.ink),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Support',
+                    style: PbText.input.copyWith(color: PbColors.ink),
+                  ),
+                ),
+                const Icon(LucideIcons.chevronRight,
+                    size: 20, color: PbColors.muted),
+              ],
+            ),
           ),
         ),
       ),

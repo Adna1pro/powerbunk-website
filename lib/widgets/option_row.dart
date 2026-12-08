@@ -117,7 +117,7 @@ class UnsureThumb extends StatelessWidget {
           height: 58,
           alignment: Alignment.center,
           decoration: const BoxDecoration(
-            color: PbColors.yellow,
+            color: PbColors.orangeTint,
             shape: BoxShape.circle,
           ),
           child: const Text(
@@ -150,7 +150,7 @@ class DcFastThumb extends StatelessWidget {
           height: 58,
           alignment: Alignment.center,
           decoration: const BoxDecoration(
-            color: PbColors.yellow,
+            color: PbColors.orangeTint,
             shape: BoxShape.circle,
           ),
           child: const Icon(LucideIcons.zap, size: 30, color: PbColors.indigo),

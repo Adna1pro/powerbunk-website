@@ -1,5 +1,5 @@
 import 'dart:async';
-
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:powerbunkhost/models/charger.dart';
@@ -23,7 +23,7 @@ enum OnboardingStep {
 
 enum UserRole { user, host }
 
-enum HomeTab { host, charge, support }
+enum HomeTab { host, charge }
 
 enum PropertyType { individual, commercial }
 
@@ -64,6 +64,8 @@ class OnboardingState extends ChangeNotifier {
         _users = users,
         _chargers = chargers {
     _step = initialStep;
+    _loadDefaultTab();
+
     // Logged out while using the app (deleted account, Log out button...):
     // go back to the phone screen.
     _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
@@ -124,6 +126,37 @@ class OnboardingState extends ChangeNotifier {
 
   HomeTab _tab = HomeTab.charge;
   HomeTab get tab => _tab;
+
+  /// Which tab the app opens on. Chosen in Profile, saved on this phone.
+  HomeTab _defaultTab = HomeTab.charge;
+  HomeTab get defaultTab => _defaultTab;
+  static const String _defaultTabKey = 'default_tab';
+
+  Future<void> _loadDefaultTab() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final HomeTab t =
+      prefs.getString(_defaultTabKey) == 'host' ? HomeTab.host : HomeTab.charge;
+      if (_disposed) return;
+      _defaultTab = t;
+      _tab = t;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Loading default tab failed: $e');
+    }
+  }
+
+  Future<void> setDefaultTab(HomeTab t) async {
+    if (t == _defaultTab) return;
+    _defaultTab = t;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_defaultTabKey, t.name);
+    } catch (e) {
+      debugPrint('Saving default tab failed: $e');
+    }
+  }
   void setTab(HomeTab t) {
     if (t == _tab) return;
     _tab = t;
@@ -220,7 +253,7 @@ class OnboardingState extends ChangeNotifier {
   /// DEVELOPER / TESTING HELPER ONLY: reset everything and go to Screen 1.
   /// Also runs automatically when the user logs out or deletes the account.
   void restart() {
-    _tab = HomeTab.charge;
+    _tab = _defaultTab;
     _resendTimer?.cancel();
     _countryCode = '+91';
     _phone = '';

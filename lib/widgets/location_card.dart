@@ -107,7 +107,7 @@ class _Content extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: PbColors.yellow,
+                color: PbColors.orangeTint,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Icon(LucideIcons.mapPin,
@@ -178,7 +178,7 @@ class _NeedsSearch extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: PbColors.yellow,
+                color: PbColors.orangeTint,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Icon(LucideIcons.search,
