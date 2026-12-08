@@ -5,6 +5,7 @@ import 'package:powerbunkhost/services/auth_service.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/segmented_tabs.dart';
 import 'package:provider/provider.dart';
+import 'package:powerbunkhost/widgets/pb_glows.dart';
 
 /// The first screen for anyone who is not logged in.
 ///
@@ -161,7 +162,8 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: PbColors.cream,
       resizeToAvoidBottomInset: true,
-      body: SafeArea(
+        body: PbGlowBackdrop(
+          child: SafeArea(
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
           onTap: () => FocusScope.of(context).unfocus(),
@@ -207,6 +209,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: PbText.body,
                       ),
                       const SizedBox(height: 24),
+
                       _GoogleButton(busy: _googleBusy, onTap: _google),
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 18),
@@ -333,10 +336,12 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-      ),
+          ),
+        ),
     );
   }
 }
+
 
 class _GoogleButton extends StatelessWidget {
   const _GoogleButton({required this.busy, required this.onTap});

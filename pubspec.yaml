@@ -4,7 +4,7 @@ publish_to: "none"
 version: 1.0.0+1
 
 environment:
-  sdk: ">=3.3.0 <4.0.0"
+  sdk: ^3.12.2
 
 dependencies:
   url_launcher: ^6.3.0
@@ -26,6 +26,12 @@ dependencies:
   speech_to_text: ^7.0.0
   share_plus: ^13.3.1
   path_provider: ^2.1.6
+  # Phase 2 module
+  flutter_riverpod: ^2.6.1
+  go_router: ^18.1.4
+  image_picker: ^1.2.4
+  flutter_svg: ^2.5.1
+  cupertino_icons: ^1.0.8
 
 dev_dependencies:
   flutter_launcher_icons: ^0.14.1
@@ -33,6 +39,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_native_splash: ^2.4.8
 
 flutter_launcher_icons:
   android: true
@@ -40,6 +47,7 @@ flutter_launcher_icons:
   image_path: "assets/brand/app_icon.png"
   adaptive_icon_background: "assets/brand/app_icon_bg.png"
   adaptive_icon_foreground: "assets/brand/app_icon_fg.png"
+  adaptive_icon_monochrome: "assets/brand/app_icon_fg.png"
 
 flutter:
   uses-material-design: true
@@ -49,6 +57,7 @@ flutter:
   assets:
     - assets/
     - assets/brand/
+    - assets/images/
 
   fonts:
     - family: PlusJakartaSans
@@ -63,3 +72,13 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
+
+flutter_native_splash:
+  color: "#0A0A0A"
+  image: assets/brand/pb_logo_white.png
+  android: true
+  ios: false
+  web: false
+  android_12:
+    color: "#0A0A0A"
+    image: assets/brand/app_icon_fg.png

@@ -107,7 +107,7 @@ class _Content extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: PbColors.yellow,
+                color: PbColors.orangeTint,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Icon(LucideIcons.mapPin,
@@ -178,7 +178,7 @@ class _NeedsSearch extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: PbColors.yellow,
+                color: PbColors.orangeTint,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Icon(LucideIcons.search,
@@ -331,7 +331,7 @@ class _SkeletonState extends State<_Skeleton>
           gradient: LinearGradient(
             colors: const [
               Color(0xFFEEEEEE),
-              Color(0xFFF8F4EC),
+              Color(0xFFF4F4F4),
               Color(0xFFEEEEEE),
             ],
             tileMode: TileMode.repeated,

@@ -76,6 +76,11 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
     _flush();
     Navigator.of(context).pop('edit');
   }
+  void _manage() {
+    _flush();
+    Navigator.of(context).pop('manage');
+  }
+
 
   Future<void> _delete() async {
     if (_deleting) return;
@@ -225,6 +230,16 @@ class _ChargerEditSheetState extends State<ChargerEditSheet> {
                 ),
               ),
               const SizedBox(height: 20),
+              if (c.stage == ChargerStage.live ||
+                  c.stage == ChargerStage.verified) ...[
+                PbButton(
+                  label: 'Manage live settings',
+                  icon: LucideIcons.settings,
+                  gradient: true,
+                  onPressed: _deleting ? null : _manage,
+                ),
+                const SizedBox(height: 10),
+              ],
               PbButton(label: 'Done', onPressed: _deleting ? null : _done),
               if (_error != null) ...[
                 const SizedBox(height: 10),

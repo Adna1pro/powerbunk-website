@@ -67,7 +67,7 @@ android {
     defaultConfig {
         // Matches google-services.json. Keep it as is for sideloaded APKs;
         // changing it means downloading a new google-services.json.
-        applicationId = "com.powerbunk.host.powerbunkhost"
+        applicationId = "com.powerbunk.app"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

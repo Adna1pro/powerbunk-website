@@ -53,7 +53,7 @@ class SelectionCard extends StatelessWidget {
             boxShadow: selected
                 ? const [
               BoxShadow(
-                color: Color(0x806A00FF),
+                color: Color(0x330A0A0A),
                 blurRadius: 36,
                 offset: Offset(0, 18),
                 spreadRadius: -18,
@@ -76,7 +76,7 @@ class SelectionCard extends StatelessWidget {
                 height: imageHeight,
                 width: double.infinity,
                 child: ColoredBox(
-                  color: const Color(0xFFEADFCB),
+                  color: const Color(0xFFEBEBEB),
                   child: Image.asset(
                     imageAsset,
                     fit: BoxFit.cover,

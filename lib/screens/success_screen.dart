@@ -82,7 +82,9 @@ class _SuccessScreenState extends State<SuccessScreen>
 
   void _finish() {
     if (!mounted) return;
-    context.read<OnboardingState>().goTo(OnboardingStep.dashboard);
+    final s = context.read<OnboardingState>();
+    s.setTab(HomeTab.host);
+    s.goTo(OnboardingStep.dashboard);
   }
 
   double _slice(double beginMs, double endMs, Curve curve) =>
@@ -90,53 +92,70 @@ class _SuccessScreenState extends State<SuccessScreen>
           .transform(_c.value);
 
   @override
+  @override
   Widget build(BuildContext context) {
     return PopScope(
       // The screen leaves on its own; the back button does nothing here.
       canPop: false,
       child: Scaffold(
         backgroundColor: PbColors.cream,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: PbSpace.screenH),
-            child: Column(
-              children: [
-                const PbHeader(),
-                Expanded(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            height: 300,
-                            width: double.infinity,
-                            child: AnimatedBuilder(
-                              animation: Listenable.merge([_c, _loop]),
-                              builder: (context, _) => _buildStage(),
-                            ),
+        body: Stack(
+          children: [
+            // Same two brand glows as the other onboarding screens.
+            Positioned(
+              top: -130,
+              right: -110,
+              child: _Glow(PbColors.yellow.withAlpha(26), 340),
+            ),
+            Positioned(
+              top: -90,
+              right: 50,
+              child: _Glow(PbColors.blue.withAlpha(23), 290),
+            ),
+            SafeArea(
+              child: Padding(
+                padding:
+                const EdgeInsets.symmetric(horizontal: PbSpace.screenH),
+                child: Column(
+                  children: [
+                    const PbHeader(),
+                    Expanded(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                height: 300,
+                                width: double.infinity,
+                                child: AnimatedBuilder(
+                                  animation: Listenable.merge([_c, _loop]),
+                                  builder: (context, _) => _buildStage(),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Your charger is under review',
+                                textAlign: TextAlign.center,
+                                style: PbText.h1.copyWith(fontSize: 29),
+                              ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                "Our team will verify it. We'll let you know once it's approved.",
+                                textAlign: TextAlign.center,
+                                style: PbText.body,
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            "Congratulations! You've become a Powerbunk Host!",
-                            textAlign: TextAlign.center,
-                            style: PbText.h1.copyWith(fontSize: 29),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            "You're now part of the Powerbunk community.",
-                            textAlign: TextAlign.center,
-                            style: PbText.body,
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 28),
+                  ],
                 ),
-                const SizedBox(height: 28),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -168,7 +187,7 @@ class _SuccessScreenState extends State<SuccessScreen>
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
-                  colors: [Color(0x40FF6B00), Color(0x00FF6B00)],
+                  colors: [Color(0x14000000), Color(0x00000000)],
                 ),
               ),
             ),
@@ -400,4 +419,26 @@ class _BoltPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _BoltPainter oldDelegate) => false;
+}
+
+/// Soft radial circle used as a background glow.
+class _Glow extends StatelessWidget {
+  const _Glow(this.color, this.size);
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [color, color.withAlpha(0)]),
+        ),
+      ),
+    );
+  }
 }

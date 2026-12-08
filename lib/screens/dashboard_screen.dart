@@ -3,7 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/models/app_notification.dart';
 import 'package:powerbunkhost/models/app_user.dart';
+import 'package:powerbunkhost/widgets/manage_charger_sheet.dart';
+import 'package:powerbunkhost/widgets/pb_confirm_dialog.dart';
 import 'package:powerbunkhost/models/charger.dart';
+import 'package:powerbunkhost/p2/phase1_bridge.dart';
+import 'dart:async';
+import 'package:powerbunkhost/p2/phase2_host.dart';
+import 'package:powerbunkhost/p2/features/phase2/data/firestore_registration_repository.dart';
+import 'package:powerbunkhost/services/firestore_db.dart';
 import 'package:powerbunkhost/models/home_data.dart';
 import 'package:powerbunkhost/screens/charge_tab.dart';
 import 'package:powerbunkhost/screens/host_tab.dart';
@@ -16,6 +23,7 @@ import 'package:powerbunkhost/widgets/charger_edit_sheet.dart';
 import 'package:powerbunkhost/widgets/notifications_sheet.dart';
 import 'package:powerbunkhost/widgets/pb_nav_bar.dart';
 import 'package:provider/provider.dart';
+import 'package:powerbunkhost/services/support_launcher.dart';
 
 /// The host's home after onboarding: Host / Charge / Support tabs.
 /// Owns the live Firestore streams and passes the data down to the tabs.
@@ -40,12 +48,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
   List<AppNotification> _latestNotifs = const [];
   List<Charger> _lastChargers = const [];
   String _lastFirst = '';
+  StreamSubscription<List<Charger>>? _stageSub;
+  final Set<String> _announcing = {};
+  String _lastPhone = '';
 
   @override
   void initState() {
     super.initState();
     _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     _repo = context.read<ChargerRepository>();
+    SupportLauncher.open = _openSupport;
     _users = context.read<UserRepository>();
     // Streams are created once here, never inside build().
     if (_uid.isEmpty) {
@@ -56,17 +68,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _chargers = _repo.watchChargers(_uid);
       _user = _users.watchUser(_uid);
       _notifs = _users.watchNotifications(_uid);
+      _stageSub = _repo.watchChargers(_uid).listen(
+        _checkStages,
+        onError: (Object e) => debugPrint('Stage watch failed: $e'),
+      );
     }
   }
 
   @override
   void dispose() {
+    if (SupportLauncher.open == _openSupport) SupportLauncher.open = null;
+    _stageSub?.cancel();
     _focus.dispose();
     super.dispose();
   }
 
   void _add() => context.read<OnboardingState>().startAddCharger();
+  void _checkStages(List<Charger> list) {
+    for (final c in list) {
+      final String id = '${c.id}|${c.stage.name}';
+      if (!_announcing.add(id)) continue;
+      _repo.announceStage(_uid, c).catchError((Object e) {
+        debugPrint('Announcing stage failed: $e');
+      }).whenComplete(() => _announcing.remove(id));
+    }
+  }
 
+  void _openDetails(Charger c) => Phase2Host.open(
+    Navigator.of(context),
+    data: phase1DataFor(c, _lastPhone),
+    registration: FirestoreRegistrationRepository(
+      powerbunkDb()
+          .collection('users')
+          .doc(_uid)
+          .collection('chargers')
+          .doc(c.id),
+    ),
+  );
+  /// Support is a normal page now, not a tab. Opened from Profile and from
+  /// the PB logo on Charge.
+  void _openSupport() {
+    if (!mounted) return;
+    final HomeData data = HomeData(
+      chargers: _lastChargers,
+      loading: false,
+      hasError: false,
+      firstName: _lastFirst,
+      profileIncomplete: false,
+      notifCount: _latestNotifs.length,
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          backgroundColor: PbColors.white,
+          appBar: AppBar(
+            backgroundColor: PbColors.white,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back, color: PbColors.ink),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ),
+          body: SupportTab(data: data, onProfile: _openProfile),
+        ),
+      ),
+    );
+  }
   void _openProfile() => openProfile(context);
 
   void _showOnMap(Charger c) {
@@ -94,13 +162,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (!mounted) return;
     if (n.type == NotifType.completeProfile) {
       _openProfile();
-    } else if (n.type == NotifType.chargerAdded) {
-      for (final c in _lastChargers) {
-        if (c.id == n.chargerId) {
-          _edit(c);
-          break;
-        }
-      }
+      return;
+    }
+    Charger? c;
+    for (final x in _lastChargers) {
+      if (x.id == n.chargerId) c = x;
+    }
+    if (c == null) return;
+    switch (n.type) {
+      case NotifType.chargerApproved:
+        _openDetails(c);
+      case NotifType.chargerLive:
+        _showOnMap(c);
+      default:
+        _edit(c);
     }
   }
 
@@ -125,7 +200,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       backgroundColor: PbColors.cream,
       shape: const RoundedRectangleBorder(
         borderRadius:
-            BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
+        BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
       ),
       builder: (_) => ChargerEditSheet(
         charger: c,
@@ -139,9 +214,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (result == 'edit') {
       // Re-runs property > facility > location, filled in with this charger.
       context.read<OnboardingState>().startEditCharger(c);
+    } else if (result == 'manage') {
+      _manage(c);
     } else if (result == 'deleted') {
       _toast('Charger deleted.');
     }
+  }
+
+  Future<void> _manage(Charger c) async {
+    final String? r = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: PbColors.cream,
+      shape: const RoundedRectangleBorder(
+        borderRadius:
+        BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
+      ),
+      builder: (_) => ManageChargerSheet(
+        charger: c,
+        name: c.displayName(_lastFirst),
+        repo: _repo,
+        uid: _uid,
+      ),
+    );
+    if (!mounted || r != 'details') return;
+    final bool ok = await showPbConfirm(
+      context,
+      title: 'Change charger details?',
+      message: 'When you submit, your charger goes back to final check. '
+          'Drivers will not see it until the team verifies it again.',
+      confirmLabel: 'Continue',
+    );
+    if (ok && mounted) _openDetails(c);
   }
 
   void _toast(String text) {
@@ -183,6 +287,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         builder: (context, userSnap) {
           final AppUser? u = userSnap.data;
           _lastFirst = u?.firstName ?? '';
+          _lastPhone = u?.phone ?? '';
           final bool profileIncomplete = u != null && !u.isProfileComplete;
 
           return StreamBuilder<List<Charger>>(
@@ -208,12 +313,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   );
 
                   return IndexedStack(
-                    index: tab.index,
+                    index: tab.index.clamp(0, 1),
                     children: [
                       HostTab(
                         data: data,
                         onAdd: _add,
                         onEdit: _edit,
+                        onDetails: _openDetails,
                         onShowOnMap: _showOnMap,
                         onBell: _openNotifications,
                         onProfile: _openProfile,
@@ -226,7 +332,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         onBell: _openNotifications,
                         onProfile: _openProfile,
                       ),
-                      SupportTab(data: data, onProfile: _openProfile),
                     ],
                   );
                 },

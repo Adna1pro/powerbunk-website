@@ -137,6 +137,9 @@ class _Tile extends StatelessWidget {
       case NotifType.completeProfile:
         return LucideIcons.user;
       case NotifType.chargerAdded:
+      case NotifType.chargerApproved:
+      case NotifType.chargerLive:
+      case NotifType.changesNeeded:
         return LucideIcons.zap;
       case NotifType.info:
         return LucideIcons.bell;
@@ -163,7 +166,7 @@ class _Tile extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: PbColors.yellow,
+                  color: PbColors.orangeTint,
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: Icon(_icon, size: 20, color: PbColors.indigo),
@@ -250,7 +253,7 @@ class _Empty extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: PbColors.yellow,
+              color: PbColors.orangeTint,
               borderRadius: BorderRadius.circular(22),
             ),
             child: const Icon(LucideIcons.bell, size: 30, color: PbColors.indigo),

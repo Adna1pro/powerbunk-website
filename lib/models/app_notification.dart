@@ -1,6 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-enum NotifType { completeProfile, chargerAdded, info }
+enum NotifType {
+  completeProfile,
+  chargerAdded,
+  chargerApproved,
+  chargerLive,
+  changesNeeded,
+  info,
+}
 
 /// One item in the notification drawer.
 /// Lives at users/{uid}/notifications/{id}.
@@ -19,7 +26,7 @@ class AppNotification {
   final String title;
   final String body;
 
-  /// Set for chargerAdded, so a tap can open that charger.
+  /// Set for every charger notification, so a tap can open that charger.
   final String? chargerId;
   final DateTime? createdAt;
 
