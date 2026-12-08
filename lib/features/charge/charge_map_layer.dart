@@ -35,11 +35,9 @@ Set<Marker> buildChargeMarkers({
         Marker(
           markerId: MarkerId(c.id),
           position: LatLng(c.lat, c.lng),
-          icon: BitmapDescriptor.defaultMarkerWithHue(
-            c.isApproved
-                ? BitmapDescriptor.hueViolet
-                : BitmapDescriptor.hueOrange,
-          ),
+          icon: stationIcon ??
+              BitmapDescriptor.defaultMarkerWithHue(
+                  BitmapDescriptor.hueViolet),
           infoWindow: InfoWindow(
             title: c.displayName(firstName),
             snippet: c.statusLabel,
