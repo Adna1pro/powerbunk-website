@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { Hero } from "@/components/sections/Hero";
@@ -11,25 +11,23 @@ import { AboutUs } from "@/components/sections/AboutUs";
 import { FAQ } from "@/components/sections/FAQ";
 import { EarlyAccessModal } from "@/components/modals/EarlyAccessModal";
 import { HostInterestModal } from "@/components/modals/HostInterestModal";
+import { scrollToSection } from "@/lib/scroll";
 
 export default function HomePage() {
   const [isEarlyAccessOpen, setIsEarlyAccessOpen] = useState(false);
   const [isHostInterestOpen, setIsHostInterestOpen] = useState(false);
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const rect = el.getBoundingClientRect();
-      const navbarOffset = id === "become-host-cta" ? 110 : 80;
-      const targetY = Math.max(0, window.scrollY + rect.top - navbarOffset);
-
-      window.scrollTo({
-        top: targetY,
-        behavior: prefersReducedMotion ? "auto" : "smooth",
+  // Align hash navigation (e.g. from /privacy or /terms) cleanly below the navbar
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash && hash.length > 1) {
+      const targetId = hash.slice(1);
+      const rafId = requestAnimationFrame(() => {
+        scrollToSection(targetId);
       });
+      return () => cancelAnimationFrame(rafId);
     }
-  };
+  }, []);
 
   return (
     <div className="relative min-h-screen flex flex-col bg-white">
@@ -43,7 +41,7 @@ export default function HomePage() {
         {/* 1. Hero — #home */}
         <Hero
           onExploreChargers={() => scrollToSection("find-charger")}
-          onBecomeHost={() => scrollToSection("become-host-cta")}
+          onBecomeHost={() => setIsHostInterestOpen(true)}
         />
 
         {/* 2. Find a Charger — #find-charger */}
@@ -67,7 +65,6 @@ export default function HomePage() {
       {/* 7. Footer */}
       <Footer
         onOpenEarlyAccess={() => setIsEarlyAccessOpen(true)}
-        onOpenHostInterest={() => setIsHostInterestOpen(true)}
       />
 
       {/* Interactive Popups */}

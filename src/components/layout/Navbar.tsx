@@ -3,11 +3,11 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, Zap } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { getNavbarHeight, scrollToSection as scrollToTarget } from "@/lib/scroll";
 
 interface NavbarProps {
   onOpenEarlyAccess?: () => void;
-  onOpenHostInterest?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -19,6 +19,27 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const pathname = usePathname();
   const router = useRouter();
+
+  // Keep --navbar-height CSS variable synced with live sticky bar height
+  useEffect(() => {
+    const syncNavbarHeight = () => {
+      const height = getNavbarHeight();
+      document.documentElement.style.setProperty("--navbar-height", `${height}px`);
+    };
+
+    syncNavbarHeight();
+    const navBar = document.getElementById("site-navbar-bar");
+    let observer: ResizeObserver | undefined;
+    if (navBar && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(syncNavbarHeight);
+      observer.observe(navBar);
+    }
+    window.addEventListener("resize", syncNavbarHeight, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", syncNavbarHeight);
+    };
+  }, []);
 
   // Scroll detection for sticky navbar styling and active section tracking
   useEffect(() => {
@@ -35,7 +56,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           { id: "faq", el: document.getElementById("faq") },
         ];
 
-        const scrollY = window.scrollY + 140;
+        const scrollY = window.scrollY + getNavbarHeight() + 24;
         for (let i = sections.length - 1; i >= 0; i--) {
           const s = sections[i];
           if (s.el && s.el.offsetTop <= scrollY) {
@@ -46,6 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       }
     };
 
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, [pathname]);
@@ -58,21 +80,19 @@ export const Navbar: React.FC<NavbarProps> = ({
       return;
     }
 
-    const el = document.getElementById(id);
-    if (el) {
-      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      el.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
-    }
+    scrollToTarget(id);
   };
 
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled
-          ? "bg-white/95 backdrop-blur-md border-b border-gray-100/90 shadow-[0_4px_25px_rgba(16,20,63,0.06)] py-3"
-          : "bg-white/90 backdrop-blur-sm border-b border-gray-100/60 py-3.5 sm:py-4"
-        }`}
-    >
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 flex items-center justify-between">
+    <header className="fixed top-0 left-0 right-0 z-50">
+      <div
+        id="site-navbar-bar"
+        className={`transition-all duration-300 ${isScrolled
+            ? "bg-white/95 backdrop-blur-md border-b border-gray-100/90 shadow-[0_4px_25px_rgba(16,20,63,0.06)] py-2.5 sm:py-3"
+            : "bg-white/90 backdrop-blur-sm border-b border-gray-100/60 py-3 sm:py-3.5"
+          }`}
+      >
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 flex items-center justify-between">
         {/* Brand Logo */}
         <div className="flex items-center">
           <Link
@@ -203,6 +223,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
+        </div>
         </div>
       </div>
 

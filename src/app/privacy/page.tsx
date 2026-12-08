@@ -16,7 +16,6 @@ export default function PrivacyPage() {
     <div className="min-h-screen flex flex-col bg-white">
       <Navbar
         onOpenEarlyAccess={() => setIsEarlyAccessOpen(true)}
-        onOpenHostInterest={() => setIsHostInterestOpen(true)}
       />
 
       <main className="flex-1 max-w-4xl mx-auto px-6 sm:px-8 pt-32 pb-20 text-[#64748B]">
@@ -98,7 +97,6 @@ export default function PrivacyPage() {
 
       <Footer
         onOpenEarlyAccess={() => setIsEarlyAccessOpen(true)}
-        onOpenHostInterest={() => setIsHostInterestOpen(true)}
       />
 
       <EarlyAccessModal

@@ -18,7 +18,7 @@ export const WaveDivider: React.FC<WaveDividerProps> = ({
         viewBox="0 0 1440 90"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className={`w-full h-12 sm:h-16 lg:h-20 block ${flip ? "rotate-180" : ""}`}
+        className={`w-full h-10 sm:h-12 lg:h-14 block ${flip ? "rotate-180" : ""}`}
         preserveAspectRatio="none"
       >
         <defs>

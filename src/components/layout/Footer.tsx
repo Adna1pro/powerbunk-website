@@ -3,12 +3,12 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { MapPin, Mail, ArrowUpRight, Zap } from "lucide-react";
+import { MapPin, Mail, ArrowUpRight } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/constants";
+import { scrollToSection as scrollToTarget } from "@/lib/scroll";
 
 interface FooterProps {
   onOpenEarlyAccess?: () => void;
-  onOpenHostInterest?: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({
@@ -22,11 +22,7 @@ export const Footer: React.FC<FooterProps> = ({
       router.push(`/#${id}`);
       return;
     }
-    const el = document.getElementById(id);
-    if (el) {
-      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      el.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
-    }
+    scrollToTarget(id);
   };
 
   return (

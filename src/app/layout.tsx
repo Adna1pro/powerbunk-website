@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { ImageProvider } from "@/context/ImageContext";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -65,9 +64,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="scroll-smooth">
       <body className="min-h-screen bg-white text-[#10143F] font-sans antialiased selection:bg-[#FF7900] selection:text-white">
-        <ImageProvider>
-          {children}
-        </ImageProvider>
+        {children}
       </body>
     </html>
   );

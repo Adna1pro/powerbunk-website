@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { ChevronDown, Zap } from "lucide-react";
-import { SectionHeading } from "@/components/ui/SectionHeading";
 
 interface FAQItem {
   question: string;
@@ -55,10 +54,10 @@ export const FAQ: React.FC = () => {
   };
 
   return (
-    <section id="faq" className="py-20 sm:py-28 bg-[#FFFBF7] scroll-mt-24">
+    <section id="faq" className="py-12 sm:py-16 bg-[#FFFBF7]">
       <div className="max-w-4xl mx-auto px-6 sm:px-8">
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14 sm:mb-16">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
           <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FFF0F8] border border-[#FFD5EC] text-xs font-bold tracking-wider uppercase text-[#EC3299] mb-4 shadow-xs">
             <Zap className="w-3.5 h-3.5 fill-[#EC3299]" />
             <span>COMMON INQUIRIES</span>

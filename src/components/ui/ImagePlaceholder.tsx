@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
 import { SITE_IMAGE_SLOTS } from "@/lib/siteImages";
 
 interface ImagePlaceholderProps {
