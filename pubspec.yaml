@@ -39,6 +39,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_native_splash: ^2.4.8
 
 flutter_launcher_icons:
   android: true
@@ -46,6 +47,7 @@ flutter_launcher_icons:
   image_path: "assets/brand/app_icon.png"
   adaptive_icon_background: "assets/brand/app_icon_bg.png"
   adaptive_icon_foreground: "assets/brand/app_icon_fg.png"
+  adaptive_icon_monochrome: "assets/brand/app_icon_fg.png"
 
 flutter:
   uses-material-design: true
@@ -70,3 +72,13 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
+
+flutter_native_splash:
+  color: "#0A0A0A"
+  image: assets/brand/pb_logo_white.png
+  android: true
+  ios: false
+  web: false
+  android_12:
+    color: "#0A0A0A"
+    image: assets/brand/app_icon_fg.png
