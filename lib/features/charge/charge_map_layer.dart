@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/features/charge/charge_models.dart';
+import 'package:powerbunkhost/models/charger.dart';
+import 'package:powerbunkhost/models/station.dart';
+import 'package:powerbunkhost/services/routes_service.dart';
+
+
+/// A charger with no real position (0, 0) is not drawn.
+bool isValidCharger(Charger c) => !(c.lat == 0 && c.lng == 0);
+
+/// Everything drawn as a marker on the Charge map: my chargers, public
+/// station pins, cluster bubbles, the picked place and my own dot.
+/// It only builds the set. The Charge tab passes the data and the actions.
+Set<Marker> buildChargeMarkers({
+  required List<Charger> chargers,
+  required String firstName,
+  required ValueChanged<Charger> onChargerTap,
+  required ValueChanged<Charger> onChargerInfoTap,
+  required BitmapDescriptor? stationIcon,
+  required List<StationHit> pinHits,
+  required ValueChanged<StationHit> onStationTap,
+  required List<MapCluster> clusters,
+  required Map<int, BitmapDescriptor> clusterIcons,
+  required ValueChanged<MapCluster> onClusterTap,
+  required PickedPlace? picked,
+  required LatLng? me,
+  required BitmapDescriptor? meIcon,
+  required double? heading,
+}) {
+  return {
+    for (final Charger c in chargers)
+      if (isValidCharger(c))
+        Marker(
+          markerId: MarkerId(c.id),
+          position: LatLng(c.lat, c.lng),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            c.isApproved
+                ? BitmapDescriptor.hueViolet
+                : BitmapDescriptor.hueOrange,
+          ),
+          infoWindow: InfoWindow(
+            title: c.displayName(firstName),
+            snippet: c.statusLabel,
+            onTap: () => onChargerInfoTap(c),
+          ),
+          onTap: () => onChargerTap(c),
+        ),
+    if (stationIcon != null)
+      for (final StationHit h in pinHits)
+        Marker(
+          markerId: MarkerId('st_${h.station.id}'),
+          position: LatLng(h.station.lat, h.station.lng),
+          icon: stationIcon,
+          onTap: () => onStationTap(h),
+        ),
+    for (final MapCluster c in clusters)
+      if (clusterIcons[c.count] != null)
+        Marker(
+          markerId: MarkerId(
+              'cl_${c.pos.latitude.toStringAsFixed(5)}_${c.pos.longitude.toStringAsFixed(5)}'),
+          position: c.pos,
+          icon: clusterIcons[c.count]!,
+          anchor: const Offset(0.5, 0.5),
+          onTap: () => onClusterTap(c),
+        ),
+    if (picked != null && picked.chargerId == null)
+      Marker(
+        markerId: const MarkerId('picked'),
+        position: picked.pos,
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+      ),
+    if (me != null && meIcon != null)
+      Marker(
+        markerId: const MarkerId('me'),
+        position: me,
+        icon: meIcon,
+        flat: true,
+        anchor: const Offset(0.5, 0.5),
+        rotation: heading ?? 0,
+      ),
+  };
+}
+
+/// The route line: a white outline under a coloured line, so it stays
+/// visible on every map type.
+Set<Polyline> buildRoutePolylines(RouteResult? r) {
+  if (r == null) return const {};
+  return {
+    Polyline(
+      polylineId: const PolylineId('route_outline'),
+      points: r.points,
+      color: Colors.white,
+      width: 10,
+      jointType: JointType.round,
+      startCap: Cap.roundCap,
+      endCap: Cap.roundCap,
+    ),
+    Polyline(
+      polylineId: const PolylineId('route'),
+      points: r.points,
+      color: PbColors.blue,
+      width: 6,
+      jointType: JointType.round,
+      startCap: Cap.roundCap,
+      endCap: Cap.roundCap,
+    ),
+  };
+}

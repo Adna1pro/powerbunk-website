@@ -1,7 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_compass/flutter_compass.dart';
+import 'package:powerbunkhost/features/charge/charge_map_layer.dart';
+import 'package:powerbunkhost/features/charge/charge_models.dart';
+import 'package:powerbunkhost/features/charge/charge_search_bar.dart';
+import 'package:powerbunkhost/features/charge/charge_search_dropdown.dart';
+import 'package:powerbunkhost/features/charge/charge_sheet.dart';
+import 'package:powerbunkhost/features/charge/charge_widgets.dart';
 import 'package:powerbunkhost/models/saved_charger.dart';
 import 'package:powerbunkhost/services/report_repository.dart';
 import 'package:powerbunkhost/services/saved_repository.dart';
@@ -15,7 +20,6 @@ import 'package:powerbunkhost/widgets/about_sheet.dart';
 import 'package:powerbunkhost/widgets/compass_icon.dart';
 import 'package:powerbunkhost/widgets/map_controls.dart';
 import 'package:powerbunkhost/widgets/me_marker.dart';
-import 'package:powerbunkhost/widgets/pb_logo_mark.dart';
 import 'package:powerbunkhost/widgets/route_card.dart';
 import 'package:powerbunkhost/widgets/station_card.dart';
 import 'package:powerbunkhost/widgets/station_pin.dart';
@@ -31,76 +35,17 @@ import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/services/location_service.dart';
 import 'package:powerbunkhost/services/places_service.dart';
 import 'package:powerbunkhost/services/station_index.dart';
-import 'package:powerbunkhost/widgets/charger_status_badge.dart';
-import 'package:powerbunkhost/widgets/pb_badged.dart';
-import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-/// How the camera follows me.
-/// free = I move the map myself, centered = stay on my dot,
-/// heading = stay on my dot and turn the map with the phone.
-enum _Follow { free, centered, heading }
-
-/// One row in the search drop-down: either one of my chargers or a Google place.
-class _Hit {
-  const _Hit({
-    required this.title,
-    required this.subtitle,
-    this.charger,
-    this.place,
-  });
-
-  final String title;
-  final String subtitle;
-  final Charger? charger;
-  final PlaceSuggestion? place;
-}
-
-/// The place or charger the host chose from search (shown in a card).
-class _Picked {
-  const _Picked({
-    required this.title,
-    required this.subtitle,
-    required this.pos,
-    this.chargerId,
-  });
-
-  final String title;
-  final String subtitle;
-  final LatLng pos;
-  final String? chargerId;
-}
-
-/// One row of the "Chargers nearby" list: my charger OR a public station.
-class _Near {
-  const _Near(this.km, {this.charger, this.hit});
-
-  final double km;
-  final Charger? charger;
-  final StationHit? hit;
-}
-
-/// A bubble that stands for [count] stations close together.
-class _Cluster {
-  const _Cluster(this.pos, this.count);
-
-  final LatLng pos;
-  final int count;
-}
-
-String _fmtKm(double km) {
-  if (km < 1) return '${(km * 1000).round()} m';
-  if (km < 10) return '${km.toStringAsFixed(1)} km';
-  return '${km.round()} km';
-}
 
 /// Charge tab: full-screen map with the host's chargers and the public
 /// stations in the visible area (from StationIndex), a floating search bar
 /// (typing, recent searches, voice), map controls (layers, compass / north
 /// lock, locate), a draggable "Chargers nearby" sheet sorted nearest to
 /// farthest, and in-app driving routes.
+///
+/// The drawing parts live in lib/features/charge/. This file keeps the logic.
 class ChargeTab extends StatefulWidget {
   const ChargeTab({
     super.key,
@@ -168,7 +113,7 @@ class _ChargeTabState extends State<ChargeTab> {
   int _seq = 0;
   bool _searching = false;
   String? _selectedId;
-  _Picked? _picked;
+  PickedPlace? _picked;
 
   // Driving route (in-app).
   RouteResult? _route;
@@ -188,7 +133,7 @@ class _ChargeTabState extends State<ChargeTab> {
   bool _originIsMe = false;
   StationHit? _pickedStation;
   BitmapDescriptor? _stationIcon;
-  List<_Cluster> _clusters = const [];
+  List<MapCluster> _clusters = const [];
   Set<String> _inCluster = const {};
   final Map<int, BitmapDescriptor> _clusterIcons = {};
 
@@ -211,7 +156,7 @@ class _ChargeTabState extends State<ChargeTab> {
   double _sx = 0, _sy = 0;
   DateTime _lastTick = DateTime.fromMillisecondsSinceEpoch(0);
 
-  _Follow _follow = _Follow.free;
+  FollowMode _follow = FollowMode.free;
   bool _northLock = false;
 
   BitmapDescriptor? _dotIcon;
@@ -334,7 +279,7 @@ class _ChargeTabState extends State<ChargeTab> {
     if (prev != null && _diff(prev, d) < 3) return;
     _lastTick = now;
 
-    if (_follow == _Follow.heading) _followCamera();
+    if (_follow == FollowMode.heading) _followCamera();
     if (mounted && _me != null) setState(() {});
   }
 
@@ -342,10 +287,10 @@ class _ChargeTabState extends State<ChargeTab> {
   void _followCamera() {
     final GoogleMapController? m = _map;
     final LatLng? me = _me;
-    if (m == null || me == null || _follow == _Follow.free) return;
+    if (m == null || me == null || _follow == FollowMode.free) return;
     double bearing = 0;
     if (!_northLock) {
-      bearing = (_follow == _Follow.heading && _heading != null)
+      bearing = (_follow == FollowMode.heading && _heading != null)
           ? _heading!
           : _cam.bearing;
     }
@@ -376,7 +321,7 @@ class _ChargeTabState extends State<ChargeTab> {
     _loadStations(r.position ?? _fallback, isMe: r.position != null);
   }
 
-  bool _valid(Charger c) => !(c.lat == 0 && c.lng == 0);
+  bool _valid(Charger c) => isValidCharger(c);
 
   void _frameIfReady() {
     if (_framed || _map == null || !_located) return;
@@ -516,7 +461,7 @@ class _ChargeTabState extends State<ChargeTab> {
           '${(h.station.lat / latCell).floor()}';
       (cells[key] ??= []).add(h);
     }
-    final List<_Cluster> out = [];
+    final List<MapCluster> out = [];
     final Set<String> ids = {};
     for (final List<StationHit> g in cells.values) {
       if (g.length < 2) continue;
@@ -526,9 +471,9 @@ class _ChargeTabState extends State<ChargeTab> {
         lng += h.station.lng;
         ids.add(h.station.id);
       }
-      out.add(_Cluster(LatLng(lat / g.length, lng / g.length), g.length));
+      out.add(MapCluster(LatLng(lat / g.length, lng / g.length), g.length));
     }
-    for (final _Cluster c in out) {
+    for (final MapCluster c in out) {
       _clusterIcons[c.count] ??= await buildClusterIcon(c.count);
     }
     if (!mounted) return;
@@ -550,7 +495,7 @@ class _ChargeTabState extends State<ChargeTab> {
       _pickedStation = h;
       _picked = null;
       _selectedId = h.station.id;
-      if (move) _follow = _Follow.free;
+      if (move) _follow = FollowMode.free;
     });
     if (move) {
       _map?.animateCamera(CameraUpdate.newLatLngZoom(
@@ -560,11 +505,11 @@ class _ChargeTabState extends State<ChargeTab> {
     }
   }
 
-  List<_Near> _nearItems() {
+  List<NearItem> _nearItems() {
     final LatLng? o = _origin;
     if (o == null) return const [];
     final LatLngBounds? b = _bounds;
-    final List<_Near> items = [];
+    final List<NearItem> items = [];
     for (final Charger c in widget.data.chargers) {
       if (!_valid(c)) continue;
       if (b != null &&
@@ -577,10 +522,10 @@ class _ChargeTabState extends State<ChargeTab> {
       final double km =
           Geolocator.distanceBetween(o.latitude, o.longitude, c.lat, c.lng) /
               1000;
-      items.add(_Near(km, charger: c));
+      items.add(NearItem(km, charger: c));
     }
     for (final StationHit h in _stations.take(_listLimit)) {
-      items.add(_Near(h.km, hit: h));
+      items.add(NearItem(h.km, hit: h));
     }
     items.sort((a, b) => a.km.compareTo(b.km));
     return items;
@@ -599,8 +544,8 @@ class _ChargeTabState extends State<ChargeTab> {
     }
     final LatLng me = _me!;
     switch (_follow) {
-      case _Follow.free:
-        setState(() => _follow = _Follow.centered);
+      case FollowMode.free:
+        setState(() => _follow = FollowMode.centered);
         // If the list was showing another area, bring it back to me.
         if (!_originIsMe) _loadStations(me, isMe: true);
         await _map?.animateCamera(CameraUpdate.newCameraPosition(
@@ -611,7 +556,7 @@ class _ChargeTabState extends State<ChargeTab> {
           ),
         ));
         break;
-      case _Follow.centered:
+      case FollowMode.centered:
         if (_northLock) {
           _snack('North lock is on. Tap the compass to unlock.');
           return;
@@ -620,13 +565,13 @@ class _ChargeTabState extends State<ChargeTab> {
           _snack("This phone's compass isn't available.");
           return;
         }
-        setState(() => _follow = _Follow.heading);
+        setState(() => _follow = FollowMode.heading);
         await _map?.animateCamera(CameraUpdate.newCameraPosition(
           CameraPosition(target: me, zoom: _locateZoom, bearing: _heading!),
         ));
         break;
-      case _Follow.heading:
-        setState(() => _follow = _Follow.centered);
+      case FollowMode.heading:
+        setState(() => _follow = FollowMode.centered);
         await _map?.animateCamera(CameraUpdate.newCameraPosition(
           CameraPosition(target: me, zoom: _locateZoom, bearing: 0),
         ));
@@ -642,7 +587,7 @@ class _ChargeTabState extends State<ChargeTab> {
     }
     setState(() {
       _northLock = true;
-      if (_follow == _Follow.heading) _follow = _Follow.centered;
+      if (_follow == FollowMode.heading) _follow = FollowMode.centered;
     });
     await _map?.animateCamera(CameraUpdate.newCameraPosition(
       CameraPosition(target: _cam.target, zoom: _cam.zoom),
@@ -651,7 +596,7 @@ class _ChargeTabState extends State<ChargeTab> {
 
   /// I moved the map with my fingers: stop following.
   void _dropFollow() {
-    if (_follow != _Follow.free) setState(() => _follow = _Follow.free);
+    if (_follow != FollowMode.free) setState(() => _follow = FollowMode.free);
   }
 
   void _snack(String text, {String? label, VoidCallback? onTap}) {
@@ -663,7 +608,8 @@ class _ChargeTabState extends State<ChargeTab> {
           behavior: SnackBarBehavior.floating,
           backgroundColor: PbColors.indigo,
           margin: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           content: Text(
             text,
             style: const TextStyle(
@@ -733,7 +679,7 @@ class _ChargeTabState extends State<ChargeTab> {
     setState(() {
       _selectedId = c.id;
       _pickedStation = null;
-      _follow = _Follow.free;
+      _follow = FollowMode.free;
     });
     final GoogleMapController? m = _map;
     if (m == null) return;
@@ -750,7 +696,7 @@ class _ChargeTabState extends State<ChargeTab> {
     final double km = Geolocator.distanceBetween(
         me.latitude, me.longitude, p.latitude, p.longitude) /
         1000;
-    return _fmtKm(km);
+    return fmtKm(km);
   }
 
   // ---------- routes ----------
@@ -773,7 +719,7 @@ class _ChargeTabState extends State<ChargeTab> {
       _route = null;
       _routeTo = to;
       _routeTitle = title;
-      _follow = _Follow.free;
+      _follow = FollowMode.free;
     });
     try {
       final RouteResult r = await _routes.drive(from, to);
@@ -959,10 +905,10 @@ class _ChargeTabState extends State<ChargeTab> {
   }
 
   /// My own chargers that match every word of the query (instant, no network).
-  List<_Hit> _ownHits(String q) {
+  List<SearchHit> _ownHits(String q) {
     if (q.isEmpty) return const [];
     final List<String> words = q.split(RegExp(r'\s+'));
-    final List<_Hit> out = [];
+    final List<SearchHit> out = [];
     for (final Charger c in widget.data.chargers) {
       if (!_valid(c)) continue;
       final String name = c.displayName(widget.data.firstName);
@@ -970,7 +916,7 @@ class _ChargeTabState extends State<ChargeTab> {
       '$name ${c.addressTitle} ${c.addressSubtitle} ${c.locality}'
           .toLowerCase();
       if (words.every(hay.contains)) {
-        out.add(_Hit(
+        out.add(SearchHit(
           title: name,
           subtitle: c.addressTitle.isNotEmpty ? c.addressTitle : c.locality,
           charger: c,
@@ -996,21 +942,21 @@ class _ChargeTabState extends State<ChargeTab> {
     setState(() {
       _matches = const [];
       _searching = false;
-      _follow = _Follow.free;
+      _follow = FollowMode.free;
       _route = null;
       _routeTo = null;
       _routeLoading = false;
     });
   }
 
-  Future<void> _pickHit(_Hit h) async {
+  Future<void> _pickHit(SearchHit h) async {
     final Charger? c = h.charger;
     if (c != null) {
       _remember(h.title);
       _closeSearch();
       setState(() {
         _pickedStation = null;
-        _picked = _Picked(
+        _picked = PickedPlace(
           title: h.title,
           subtitle: h.subtitle,
           pos: LatLng(c.lat, c.lng),
@@ -1030,7 +976,7 @@ class _ChargeTabState extends State<ChargeTab> {
       if (!mounted) return;
       setState(() {
         _pickedStation = null;
-        _picked = _Picked(
+        _picked = PickedPlace(
           title: p.primary,
           subtitle: p.secondary,
           pos: pos,
@@ -1109,33 +1055,6 @@ class _ChargeTabState extends State<ChargeTab> {
 
   // ---------- build ----------
 
-  /// The route line: a white outline under a purple line, so it stays
-  /// visible on every map type.
-  Set<Polyline> get _polylines {
-    final RouteResult? r = _route;
-    if (r == null) return const {};
-    return {
-      Polyline(
-        polylineId: const PolylineId('route_outline'),
-        points: r.points,
-        color: Colors.white,
-        width: 10,
-        jointType: JointType.round,
-        startCap: Cap.roundCap,
-        endCap: Cap.roundCap,
-      ),
-      Polyline(
-        polylineId: const PolylineId('route'),
-        points: r.points,
-        color: PbColors.blue,
-        width: 6,
-        jointType: JointType.round,
-        startCap: Cap.roundCap,
-        endCap: Cap.roundCap,
-      ),
-    };
-  }
-
   /// Stations to draw as single pins: not inside a bubble, capped.
   List<StationHit> get _pinHits {
     final List<StationHit> out = [];
@@ -1148,67 +1067,28 @@ class _ChargeTabState extends State<ChargeTab> {
   }
 
   Set<Marker> get _markers {
-    final BitmapDescriptor? meIcon = _heading != null ? _beamIcon : _dotIcon;
-    final _Picked? pk = _picked;
-    final BitmapDescriptor? stIcon = _stationIcon;
-    return {
-      for (final c in widget.data.chargers)
-        if (_valid(c))
-          Marker(
-            markerId: MarkerId(c.id),
-            position: LatLng(c.lat, c.lng),
-            icon: BitmapDescriptor.defaultMarkerWithHue(
-              c.isApproved
-                  ? BitmapDescriptor.hueViolet
-                  : BitmapDescriptor.hueOrange,
-            ),
-            infoWindow: InfoWindow(
-              title: c.displayName(widget.data.firstName),
-              snippet: c.statusLabel,
-              onTap: () => widget.onEdit(c),
-            ),
-            onTap: () => setState(() {
-              _selectedId = c.id;
-              _pickedStation = null;
-            }),
-          ),
-      if (stIcon != null)
-        for (final StationHit h in _pinHits)
-          Marker(
-            markerId: MarkerId('st_${h.station.id}'),
-            position: LatLng(h.station.lat, h.station.lng),
-            icon: stIcon,
-            onTap: () => _pickStation(h),
-          ),
-      for (final _Cluster c in _clusters)
-        if (_clusterIcons[c.count] != null)
-          Marker(
-            markerId: MarkerId(
-                'cl_${c.pos.latitude.toStringAsFixed(5)}_${c.pos.longitude.toStringAsFixed(5)}'),
-            position: c.pos,
-            icon: _clusterIcons[c.count]!,
-            anchor: const Offset(0.5, 0.5),
-            onTap: () => _map?.animateCamera(CameraUpdate.newLatLngZoom(
-              c.pos,
-              math.max(_cam.zoom + 2, _clusterBelowZoom + 0.5),
-            )),
-          ),
-      if (pk != null && pk.chargerId == null)
-        Marker(
-          markerId: const MarkerId('picked'),
-          position: pk.pos,
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
-        ),
-      if (_me != null && meIcon != null)
-        Marker(
-          markerId: const MarkerId('me'),
-          position: _me!,
-          icon: meIcon,
-          flat: true,
-          anchor: const Offset(0.5, 0.5),
-          rotation: _heading ?? 0,
-        ),
-    };
+    return buildChargeMarkers(
+      chargers: widget.data.chargers,
+      firstName: widget.data.firstName,
+      onChargerTap: (c) => setState(() {
+        _selectedId = c.id;
+        _pickedStation = null;
+      }),
+      onChargerInfoTap: widget.onEdit,
+      stationIcon: _stationIcon,
+      pinHits: _pinHits,
+      onStationTap: _pickStation,
+      clusters: _clusters,
+      clusterIcons: _clusterIcons,
+      onClusterTap: (c) => _map?.animateCamera(CameraUpdate.newLatLngZoom(
+        c.pos,
+        math.max(_cam.zoom + 2, _clusterBelowZoom + 0.5),
+      )),
+      picked: _picked,
+      me: _me,
+      meIcon: _heading != null ? _beamIcon : _dotIcon,
+      heading: _heading,
+    );
   }
 
   /// A card that floats above the sheet (place, station or route card).
@@ -1258,7 +1138,7 @@ class _ChargeTabState extends State<ChargeTab> {
                 },
                 onCameraIdle: _onIdle,
                 markers: _markers,
-                polylines: _polylines,
+                polylines: buildRoutePolylines(_route),
                 mapType: _mapType,
                 trafficEnabled: _traffic,
                 padding: EdgeInsets.only(
@@ -1333,7 +1213,7 @@ class _ChargeTabState extends State<ChargeTab> {
           else if (_picked != null)
             _cardLayer(
               box,
-              _PlaceCard(
+              ChargePlaceCard(
                 picked: _picked!,
                 distance: _distanceTo(_picked!.pos),
                 onClose: () => setState(() => _picked = null),
@@ -1347,7 +1227,7 @@ class _ChargeTabState extends State<ChargeTab> {
                   station: _pickedStation!.station,
                   distance: _distanceTo(LatLng(_pickedStation!.station.lat,
                       _pickedStation!.station.lng)) ??
-                      _fmtKm(_pickedStation!.km),
+                      fmtKm(_pickedStation!.km),
                   saved: _saved.containsKey(_pickedStation!.station.id),
                   savedText: _saved[_pickedStation!.station.id]?.chipText ?? '',
                   onClose: () => setState(() => _pickedStation = null),
@@ -1396,13 +1276,13 @@ class _ChargeTabState extends State<ChargeTab> {
                       ),
                       const SizedBox(height: 10),
                       MapControlButton(
-                        icon: _follow == _Follow.heading
+                        icon: _follow == FollowMode.heading
                             ? LucideIcons.navigation
-                            : _follow == _Follow.centered
+                            : _follow == FollowMode.centered
                             ? LucideIcons.locateFixed
                             : LucideIcons.locate,
                         label: 'Use current location',
-                        active: _follow != _Follow.free,
+                        active: _follow != FollowMode.free,
                         onTap: _onLocate,
                       ),
                     ],
@@ -1419,7 +1299,22 @@ class _ChargeTabState extends State<ChargeTab> {
             right: 16,
             child: Column(
               children: [
-                _searchBar(),
+                ChargeSearchBar(
+                  controller: _search,
+                  focusNode: _searchFocus,
+                  data: widget.data,
+                  listening: _listening,
+                  onChanged: _onQuery,
+                  onVoice: _toggleVoice,
+                  onClear: () {
+                    _search.clear();
+                    _onQuery('');
+                  },
+                  // Hook: later this opens the Support screen.
+                  onLogoTap: () => showAboutSheet(context),
+                  onBell: widget.onBell,
+                  onProfile: widget.onProfile,
+                ),
                 _dropdown(),
               ],
             ),
@@ -1429,826 +1324,58 @@ class _ChargeTabState extends State<ChargeTab> {
     );
   }
 
-  Widget _searchBar() {
-    // One slot: mic (also while listening) when the box is empty, else clear.
-    final bool showMic = _listening || _search.text.isEmpty;
-    return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: PbColors.white,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x2614101F),
-            blurRadius: 20,
-            offset: Offset(0, 8),
-            spreadRadius: -4,
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          PbLogoMark(size: 40, onTap: () => showAboutSheet(context)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: _search,
-              focusNode: _searchFocus,
-              onChanged: _onQuery,
-              textInputAction: TextInputAction.search,
-              cursorColor: PbColors.blue,
-              style: const TextStyle(
-                fontFamily: PbText.family,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: PbColors.indigo,
-              ),
-              decoration: InputDecoration(
-                isCollapsed: true,
-                border: InputBorder.none,
-                hintText: _listening ? 'Listening…' : 'Search here',
-                hintStyle: const TextStyle(
-                  fontFamily: PbText.family,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: PbColors.muted,
-                ),
-              ),
-            ),
-          ),
-          if (showMic)
-            _BarButton(
-              icon: LucideIcons.mic,
-              label: _listening ? 'Stop voice search' : 'Voice search',
-              filled: _listening,
-              onTap: _toggleVoice,
-            )
-          else
-            _BarButton(
-              icon: LucideIcons.x,
-              label: 'Clear search',
-              onTap: () {
-                _search.clear();
-                _onQuery('');
-              },
-            ),
-          const SizedBox(width: 2),
-          PbBadged(
-            label: widget.data.bellLabel,
-            child: _BarButton(
-              icon: LucideIcons.bell,
-              label: 'Notifications',
-              onTap: widget.onBell,
-            ),
-          ),
-          const SizedBox(width: 4),
-          PbBadged(
-            label: widget.data.profileIncomplete ? '!' : null,
-            child: _ProfileButton(onTap: widget.onProfile),
-          ),
-        ],
-      ),
-    );
-  }
-
+  /// Works out what the drop-down should list, then lets the widget draw it.
   Widget _dropdown() {
-    if (!(_searchFocus.hasFocus || _listening)) return const SizedBox.shrink();
-
     final String q = _search.text.trim();
-    final List<Widget> rows = [];
-
-    if (q.isEmpty) {
-      if (_recents.isEmpty) return const SizedBox.shrink();
-      rows.add(Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 6, 2),
-        child: Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Recent searches',
-                style: TextStyle(
-                  fontFamily: PbText.family,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: PbColors.muted,
-                ),
-              ),
-            ),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () async {
-                await _history.clear();
-                if (mounted) setState(() => _recents = const []);
-              },
-              child: const Padding(
-                padding: EdgeInsets.all(8),
-                child: Text('Clear', style: PbText.link),
-              ),
-            ),
-          ],
-        ),
-      ));
-      for (final String r in _recents) {
-        rows.add(_row(
-          icon: LucideIcons.history,
-          iconColor: PbColors.muted,
-          title: r,
-          onTap: () => _useRecent(r),
-          trailing: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () async {
-              final List<String> next = await _history.remove(r);
-              if (mounted) setState(() => _recents = next);
-            },
-            child: const Padding(
-              padding: EdgeInsets.all(6),
-              child: Icon(LucideIcons.x, size: 16, color: PbColors.muted),
-            ),
-          ),
-        ));
-      }
-    } else {
-      final List<_Hit> hits = [
-        ..._ownHits(q.toLowerCase()),
-        for (final PlaceSuggestion p in _matches)
-          _Hit(title: p.primary, subtitle: p.secondary, place: p),
-      ];
-      if (hits.isEmpty) {
-        if (q.length < 3 || _searching) return const SizedBox.shrink();
-        rows.add(const Padding(
-          padding: EdgeInsets.all(16),
-          child: Text('No places found. Try another name.',
-              style: PbText.bodySmall),
-        ));
-      } else {
-        for (final _Hit h in hits) {
-          final bool mine = h.charger != null;
-          rows.add(_row(
-            icon: mine ? LucideIcons.zap : LucideIcons.mapPin,
-            iconColor: mine ? PbColors.yellow : PbColors.blue,
-            title: h.title,
-            subtitle: h.subtitle,
-            onTap: () => _pickHit(h),
-          ));
-        }
-      }
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: PbColors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [BoxShadow(color: PbColors.line, spreadRadius: 1)],
-      ),
-      child: Column(children: rows),
-    );
-  }
-
-  Widget _row({
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    String subtitle = '',
-    required VoidCallback onTap,
-    Widget? trailing,
-  }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: PbColors.line)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 17, color: iconColor),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: PbText.family,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: PbColors.indigo,
-                    ),
-                  ),
-                  if (subtitle.isNotEmpty)
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: PbText.family,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: PbColors.muted,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (trailing != null) trailing,
-          ],
-        ),
-      ),
+    final List<SearchHit> hits = q.isEmpty
+        ? const []
+        : [
+      ..._ownHits(q.toLowerCase()),
+      for (final PlaceSuggestion p in _matches)
+        SearchHit(title: p.primary, subtitle: p.secondary, place: p),
+    ];
+    return ChargeSearchDropdown(
+      active: _searchFocus.hasFocus || _listening,
+      query: q,
+      recents: _recents,
+      hits: hits,
+      searching: _searching,
+      onClearRecents: () async {
+        await _history.clear();
+        if (mounted) setState(() => _recents = const []);
+      },
+      onRemoveRecent: (r) async {
+        final List<String> next = await _history.remove(r);
+        if (mounted) setState(() => _recents = next);
+      },
+      onUseRecent: _useRecent,
+      onPickHit: _pickHit,
     );
   }
 
   // ---------- sheet ----------
 
   Widget _sheet(ScrollController sc) {
-    final HomeData d = widget.data;
-    final List<_Near> items = _nearItems();
-    final List<Widget> children = [const _Handle(), const SizedBox(height: 14)];
-
-    children.add(SheetModeChips(
+    return ChargeSheet(
+      scrollController: sc,
+      data: widget.data,
+      items: _nearItems(),
       showSaved: _showSaved,
       savedCount: _saved.length,
-      onChanged: (v) => setState(() => _showSaved = v),
-    ));
-    children.add(const SizedBox(height: 14));
-
-    if (_showSaved) {
-      children.addAll(_savedRows());
-    } else if (_origin == null || (_stationsLoading && items.isEmpty)) {
-      children.add(const Padding(
-        padding: EdgeInsets.only(top: 24),
-        child: Column(
-          children: [
-            SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: PbColors.blue,
-              ),
-            ),
-            SizedBox(height: 12),
-            Text('Finding chargers near you…', style: PbText.body),
-          ],
-        ),
-      ));
-    } else if (_stationsError && items.isEmpty) {
-      children.addAll([
-        const SizedBox(height: 16),
-        const Text(
-          "Couldn't load nearby chargers",
-          textAlign: TextAlign.center,
-          style: PbText.cardTitle,
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Check your connection and try again.',
-          textAlign: TextAlign.center,
-          style: PbText.body,
-        ),
-        const SizedBox(height: 20),
-        PbButton(
-          label: 'Try again',
-          icon: LucideIcons.refreshCw,
-          gradient: true,
-          onPressed: () =>
-              _loadStations(_origin ?? _fallback, isMe: _originIsMe),
-        ),
-      ]);
-    } else {
-      children.add(Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          const Expanded(
-            child: Text(
-              'Chargers nearby',
-              style: TextStyle(
-                fontFamily: PbText.family,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
-                color: PbColors.indigo,
-              ),
-            ),
-          ),
-          if (_stationsLoading)
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: PbColors.blue,
-              ),
-            )
-          else
-            Text(
-              _stations.length > _listLimit
-                  ? 'Nearest $_listLimit in view'
-                  : '${items.length} in view',
-              style: PbText.bodySmall,
-            ),
-        ],
-      ));
-      children.add(Text(
-        _originIsMe
-            ? 'Nearest first, from your location'
-            : 'Nearest first, from the map centre',
-        style: PbText.bodySmall,
-      ));
-      children.add(const SizedBox(height: 14));
-
-      if (items.isEmpty) {
-        children.addAll([
-          Center(
-            child: Container(
-              width: 56,
-              height: 56,
-              decoration: const BoxDecoration(
-                color: PbColors.yellow,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(LucideIcons.zap, size: 28, color: Colors.white),
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Text(
-            'No chargers in this area',
-            textAlign: TextAlign.center,
-            style: PbText.cardTitle,
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Move or zoom the map, or list your own charger.',
-            textAlign: TextAlign.center,
-            style: PbText.body,
-          ),
-          const SizedBox(height: 20),
-        ]);
-      } else {
-        for (int i = 0; i < items.length; i++) {
-          final _Near it = items[i];
-          final Charger? c = it.charger;
-          if (c != null) {
-            children.add(_RowCard(
-              number: i + 1,
-              mine: true,
-              name: c.displayName(d.firstName),
-              subtitle: [
-                if (c.locality.isNotEmpty) c.locality,
-                _fmtKm(it.km),
-              ].join(' · '),
-              badge: ChargerStatusBadge(charger: c),
-              selected: c.id == _selectedId,
-              onTap: () => _focusCharger(c),
-              onOpen: () => widget.onEdit(c),
-            ));
-          } else {
-            final StationHit h = it.hit!;
-            final Station s = h.station;
-            children.add(_RowCard(
-              number: i + 1,
-              mine: false,
-              name: s.name,
-              subtitle: [
-                _fmtKm(it.km),
-                if (s.powerLabel != null) s.powerLabel!,
-                if (s.ports > 0)
-                  '${s.ports} ${s.ports == 1 ? 'port' : 'ports'}',
-              ].join(' · '),
-              badge: const _Pill(text: 'Public station'),
-              selected: s.id == _selectedId,
-              onTap: () => _pickStation(h, move: true),
-              onOpen: () => _pickStation(h, move: true),
-            ));
-          }
-          children.add(const SizedBox(height: 12));
-        }
-      }
-      children.add(_AddDashed(onTap: widget.onAdd));
-    }
-
-    return Container(
-      decoration: const BoxDecoration(
-        color: PbColors.white,
-        borderRadius:
-        BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x2614101F),
-            blurRadius: 24,
-            offset: Offset(0, -6),
-          ),
-        ],
-      ),
-      child: ListView(
-        controller: sc,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(24, 10, 24, 24),
-        children: children,
-      ),
-    );
-  }
-}
-
-/// Small rounded label, e.g. "Public station".
-class _Pill extends StatelessWidget {
-  const _Pill({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: PbColors.purpleTint,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontFamily: PbText.family,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: PbColors.blue,
-        ),
-      ),
-    );
-  }
-}
-
-/// Card shown after picking a search result: name, address, distance and a
-/// Directions button.
-class _PlaceCard extends StatelessWidget {
-  const _PlaceCard({
-    required this.picked,
-    required this.distance,
-    required this.onClose,
-    required this.onDirections,
-  });
-
-  final _Picked picked;
-  final String? distance;
-  final VoidCallback onClose;
-  final VoidCallback onDirections;
-
-  @override
-  Widget build(BuildContext context) {
-    final String line = [
-      if (picked.subtitle.isNotEmpty) picked.subtitle,
-      if (distance != null) distance!,
-    ].join(' · ');
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-      decoration: BoxDecoration(
-        color: PbColors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x3314101F),
-            blurRadius: 20,
-            offset: Offset(0, 8),
-            spreadRadius: -4,
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        picked.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: PbText.family,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
-                          color: PbColors.indigo,
-                        ),
-                      ),
-                      if (line.isNotEmpty)
-                        Text(
-                          line,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: PbText.bodySmall,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onClose,
-                child: const Padding(
-                  padding: EdgeInsets.all(8),
-                  child: Icon(LucideIcons.x, size: 18, color: PbColors.muted),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: PbButton(
-              label: 'Directions',
-              icon: LucideIcons.navigation,
-              gradient: true,
-              onPressed: onDirections,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Handle extends StatelessWidget {
-  const _Handle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 44,
-        height: 5,
-        decoration: BoxDecoration(
-          color: PbColors.line,
-          borderRadius: BorderRadius.circular(3),
-        ),
-      ),
-    );
-  }
-}
-
-/// 40px round button used inside the floating search bar.
-class _BarButton extends StatelessWidget {
-  const _BarButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.filled = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: filled ? PbColors.yellow : PbColors.white,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            icon,
-            size: 20,
-            color: filled ? Colors.white : PbColors.indigo,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One row of the nearby list. [mine] = my charger (orange number),
-/// otherwise a public station (purple number).
-class _RowCard extends StatelessWidget {
-  const _RowCard({
-    required this.number,
-    required this.mine,
-    required this.name,
-    required this.subtitle,
-    required this.badge,
-    required this.selected,
-    required this.onTap,
-    required this.onOpen,
-  });
-
-  final int number;
-  final bool mine;
-  final String name;
-  final String subtitle;
-  final Widget badge;
-  final bool selected;
-  final VoidCallback onTap;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: PbMotion.card,
-        padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
-        decoration: BoxDecoration(
-          color: PbColors.white,
-          borderRadius: BorderRadius.circular(PbRadii.row),
-          border: Border.all(
-            color: selected ? PbColors.blue : PbColors.line,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: mine ? PbColors.yellow : PbColors.blue,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                '$number',
-                style: const TextStyle(
-                  fontFamily: PbText.family,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: PbText.family,
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                      color: PbColors.indigo,
-                    ),
-                  ),
-                  if (subtitle.isNotEmpty)
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: PbText.bodySmall,
-                    ),
-                  const SizedBox(height: 6),
-                  Align(alignment: Alignment.centerLeft, child: badge),
-                ],
-              ),
-            ),
-            Semantics(
-              button: true,
-              label: mine ? 'Open charger' : 'Show station details',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onOpen,
-                child: const Padding(
-                  padding: EdgeInsets.all(10),
-                  child: Icon(LucideIcons.chevronRight,
-                      size: 20, color: PbColors.muted),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AddDashed extends StatelessWidget {
-  const _AddDashed({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Add new charger',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: CustomPaint(
-          painter: const _DashedRRect(color: PbColors.blue, radius: 20),
-          child: Container(
-            height: 56,
-            alignment: Alignment.center,
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(LucideIcons.plus, size: 20, color: PbColors.blue),
-                SizedBox(width: 8),
-                Text(
-                  'Add new charger',
-                  style: TextStyle(
-                    fontFamily: PbText.family,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: PbColors.blue,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedRRect extends CustomPainter {
-  const _DashedRRect({required this.color, required this.radius});
-
-  final Color color;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Path path = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        (Offset.zero & size).deflate(0.75),
-        Radius.circular(radius),
-      ));
-    final Paint paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    for (final metric in path.computeMetrics()) {
-      double d = 0;
-      while (d < metric.length) {
-        canvas.drawPath(metric.extractPath(d, d + 6), paint);
-        d += 10;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedRRect old) =>
-      old.color != color || old.radius != radius;
-}
-
-class _ProfileButton extends StatelessWidget {
-  const _ProfileButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final String? photo = FirebaseAuth.instance.currentUser?.photoURL;
-    final Widget fallback = _BarButton(
-      icon: LucideIcons.user,
-      label: 'Profile',
-      onTap: onTap,
-      filled: true,
-    );
-    if (photo == null || photo.isEmpty) return fallback;
-    return Semantics(
-      button: true,
-      label: 'Profile',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ClipOval(
-          child: Image.network(
-            photo,
-            width: 40,
-            height: 40,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => fallback,
-          ),
-        ),
-      ),
+      savedRows: _showSaved ? _savedRows() : const [],
+      hasOrigin: _origin != null,
+      stationsLoading: _stationsLoading,
+      stationsError: _stationsError,
+      stationCount: _stations.length,
+      listLimit: _listLimit,
+      originIsMe: _originIsMe,
+      selectedId: _selectedId,
+      onModeChanged: (v) => setState(() => _showSaved = v),
+      onRetry: () => _loadStations(_origin ?? _fallback, isMe: _originIsMe),
+      onFocusCharger: _focusCharger,
+      onOpenCharger: widget.onEdit,
+      onPickStation: (h) => _pickStation(h, move: true),
+      onAdd: widget.onAdd,
     );
   }
 }
