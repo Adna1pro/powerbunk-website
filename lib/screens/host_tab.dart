@@ -55,7 +55,7 @@ class _HostTabState extends State<HostTab> {
         : base(c);
   }
 
-  static const String _priceUnit = '/hr';
+  static const String _priceUnit = '/kWh';
 
   String _priceText(List<Charger> scope) {
     final List<int> p = scope.map((c) => c.price).whereType<int>().toList();
