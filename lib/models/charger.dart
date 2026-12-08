@@ -55,6 +55,8 @@ class Charger {
     this.hasDraft = false,
     this.note,
     this.notifiedStage,
+    this.price,
+    this.gunCount = 0,
   });
 
   /// Values of the "status" field. Hosts can only move a charger to
@@ -100,6 +102,10 @@ class Charger {
 
   /// Which stage the host was last told about (so each is announced once).
   final String? notifiedStage;
+
+  /// From the Phase 2 answers (details map). Null until submitted.
+  final int? price;
+  final int gunCount;
 
   /// Phase 1 review passed.
   bool get isApproved => status == approved;
@@ -154,6 +160,11 @@ class Charger {
   factory Charger.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? {};
     final ts = d['createdAt'];
+    final Object? det = d['details'];
+    final Map<String, dynamic> dm =
+    det is Map ? Map<String, dynamic>.from(det) : const {};
+    final Object? rawPrice = dm['price'];
+    final Object? rawGuns = dm['guns'];
     return Charger(
       id: doc.id,
       kind: ChargerKind.values.firstWhere(
@@ -176,6 +187,8 @@ class Charger {
       hasDraft: d['details'] is Map && (d['details'] as Map).isNotEmpty,
       note: (d['reviewNote'] ?? d['rejectionReason']) as String?,
       notifiedStage: d['notifiedStage'] as String?,
+      price: rawPrice is num ? rawPrice.toInt() : null,
+      gunCount: rawGuns is List ? rawGuns.length : 0,
     );
   }
 

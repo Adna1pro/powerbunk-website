@@ -44,9 +44,31 @@ class _HostTabState extends State<HostTab> {
   HomeData get data => widget.data;
 
   static const int _maxChips = 3;
+  /// "Home Socket 2". If two chargers would share a label, add the place.
+  String _chipLabel(Charger c) {
+    String base(Charger x) =>
+        x.seq > 1 ? '${x.kind.label} ${x.seq}' : x.kind.label;
+    final bool clash =
+    data.chargers.any((o) => o.id != c.id && base(o) == base(c));
+    return clash && c.locality.isNotEmpty
+        ? '${base(c)} · ${c.locality}'
+        : base(c);
+  }
 
-  static String _shortName(Charger c) =>
-      c.seq > 1 ? '${c.kind.label} ${c.seq}' : c.kind.label;
+  static const String _priceUnit = '/hr';
+
+  String _priceText(List<Charger> scope) {
+    final List<int> p = scope.map((c) => c.price).whereType<int>().toList();
+    if (p.isEmpty) return '—';
+    p.sort();
+    final String lo = '₹${p.first}';
+    return p.first == p.last ? '$lo$_priceUnit' : '$lo–${p.last}$_priceUnit';
+  }
+
+  String _gunsText(List<Charger> scope) {
+    final int n = scope.fold<int>(0, (s, c) => s + c.gunCount);
+    return n == 0 ? '—' : '$n';
+  }
 
   static bool _isLive(Charger c) => c.stage == ChargerStage.live;
 
@@ -169,6 +191,8 @@ class _HostTabState extends State<HostTab> {
     final int total = all.length;
     final int live = all.where(_isLive).length;
     final Charger? sel = _selected;
+    final List<Charger> scope =
+    sel != null ? [sel] : all.where(_isLive).toList();
 
     // First few chargers as chips; keep the selected one visible.
     final List<Charger> visible = all.take(_maxChips).toList();
@@ -197,7 +221,7 @@ class _HostTabState extends State<HostTab> {
               for (final Charger c in visible) ...[
                 const SizedBox(width: 8),
                 _Chip(
-                  label: _shortName(c),
+                  label: _chipLabel(c),
                   dot: _isLive(c) ? _Dot.filled : _Dot.hollow,
                   selected: sel?.id == c.id,
                   onTap: () => setState(() => _selectedId = c.id),
@@ -228,6 +252,14 @@ class _HostTabState extends State<HostTab> {
             Expanded(child: _Stat(value: '—', label: 'Directions')),
             SizedBox(width: 10),
             Expanded(child: _Stat(value: '—', label: 'Saves')),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(child: _Stat(value: _priceText(scope), label: 'Price')),
+            const SizedBox(width: 10),
+            Expanded(child: _Stat(value: _gunsText(scope), label: 'Guns')),
           ],
         ),
         const SizedBox(height: 10),
@@ -389,16 +421,20 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            value,
-            style: const TextStyle(
-              fontFamily: PbText.family,
-              fontSize: 26,
+        FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          value,
+          style: const TextStyle(
+            fontFamily: PbText.family,
+            fontSize: 26,
               fontWeight: FontWeight.w800,
-              height: 1.1,
-              color: PbColors.ink,
-            ),
+            height: 1.1,
+            color: PbColors.ink,
           ),
+        ),
+        ),
           const SizedBox(height: 2),
           Text(
             label,
