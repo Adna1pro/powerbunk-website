@@ -1,43 +1,48 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens copied from reference_prototype_slim.html.
+/// Design tokens: black and white.
 /// Never hardcode colours, radii or spacing in screens: use these.
+///
+/// The old brand names (yellow, blue, indigo...) are kept so existing screens
+/// still compile, but they now hold black and grey values.
 class PbColors {
   PbColors._();
 
-  static const cream = Color(0xFFFFFFFF);
+  static const cream = Color(0xFFFFFFFF); // page background
   static const white = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF14101F);
+  static const ink = Color(0xFF0A0A0A); // main black
 
-  // Brand (old names kept; rename to orange/purple later with Shift+F6)
-  static const yellow = Color(0xFFFF6B00);      // Bright Orange
-  static const blue = Color(0xFF6A00FF);        // Electric Purple
-  static const indigo = Color(0xFF2A0B63);      // Deep Indigo
-  static const burntOrange = Color(0xFFB8480A);
+  // Former brand colours, now black / grey.
+  static const yellow = Color(0xFF0A0A0A);
+  static const blue = Color(0xFF0A0A0A);
+  static const indigo = Color(0xFF0A0A0A);
+  static const burntOrange = Color(0xFF404040);
 
-  static const orangeTint = Color(0xFFFFE9D6);
-  static const purpleTint = Color(0xFFEBDFFF);
+  static const orangeTint = Color(0xFFF4F4F4);
+  static const purpleTint = Color(0xFFF4F4F4);
 
+  /// Kept so existing code compiles. Both ends are black: no gradients.
   static const brandGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFF6B00), Color(0xFF6A00FF)],
+    colors: [Color(0xFF0A0A0A), Color(0xFF0A0A0A)],
   );
 
-  static const backdrop = Color(0xFFF1ECE6);
+  static const backdrop = Color(0xFFF4F4F4);
 
+  // Red is only for errors.
   static const error = Color(0xFFD92D20);
   static const errorTint = Color(0xFFFFF4F2);
 
-  static const line = Color(0x1F14101F);       // ink 12%
-  static const muted = Color(0x9E14101F);      // ink 62%
-  static const focusRing = Color(0x246A00FF);  // purple 14%
+  static const line = Color(0x1F0A0A0A); // black 12%
+  static const muted = Color(0x990A0A0A); // black 60%
+  static const focusRing = Color(0x140A0A0A); // black 8%
 }
 
 class PbRadii {
   PbRadii._();
 
-  static const double button = 20;
+  static const double button = 99; // pill buttons, as in the new design
   static const double field = 20;
   static const double otpBox = 16;
   static const double thumb = 16;
@@ -131,7 +136,7 @@ class PbText {
     color: PbColors.muted,
   );
 
-  /// Buttons: 17sp w700
+  /// Buttons: 17sp w700, white text on a black button
   static const button = TextStyle(
     fontFamily: family,
     fontSize: 17,
@@ -160,11 +165,13 @@ class PbText {
     color: PbColors.error,
   );
 
+  /// Links were purple; with no colour left they are underlined instead.
   static const link = TextStyle(
     fontFamily: family,
     fontSize: 14.5,
     fontWeight: FontWeight.w700,
-    color: PbColors.blue,
+    color: PbColors.ink,
+    decoration: TextDecoration.underline,
   );
 
   static const chip = TextStyle(
