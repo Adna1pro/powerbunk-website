@@ -10,8 +10,11 @@ import 'package:powerbunkhost/features/charge/charge_search_dropdown.dart';
 import 'package:powerbunkhost/features/charge/charge_sheet.dart';
 import 'package:powerbunkhost/features/charge/charge_widgets.dart';
 import 'package:powerbunkhost/models/saved_charger.dart';
+import 'package:powerbunkhost/models/vehicle.dart';
 import 'package:powerbunkhost/services/report_repository.dart';
 import 'package:powerbunkhost/services/saved_repository.dart';
+import 'package:powerbunkhost/services/vehicle_repository.dart';
+import 'package:powerbunkhost/widgets/vehicle_sheet.dart';
 import 'package:powerbunkhost/widgets/report_sheet.dart';
 import 'package:powerbunkhost/widgets/save_tag_sheet.dart';
 import 'package:powerbunkhost/widgets/saved_widgets.dart';
@@ -91,7 +94,18 @@ class _ChargeTabState extends State<ChargeTab> {
   final SearchHistory _history = SearchHistory();
   final SpeechToText _speech = SpeechToText();
   final TextEditingController _search = TextEditingController();
-  ChargeFilters _filters = const ChargeFilters();
+  ChargeFilters _filters = const ChargeFilters(); // what the chips set
+
+  /// The chip filters plus the active vehicle's plugs: what the map uses.
+  ChargeFilters get _f => _filters.withPlugs(_vehicle?.plugs);
+  StreamSubscription<List<Vehicle>>? _vehicleSub;
+  List<Vehicle> _vehicles = const [];
+  Vehicle? get _vehicle {
+    for (final Vehicle v in _vehicles) {
+      if (v.active) return v;
+    }
+    return null;
+  }
   final FocusNode _searchFocus = FocusNode();
   final ValueNotifier<double> _extent = ValueNotifier<double>(0.40);
   final ValueNotifier<double> _bearing = ValueNotifier<double>(0);
@@ -178,6 +192,14 @@ class _ChargeTabState extends State<ChargeTab> {
       },
       onError: (Object e) => debugPrint('[saved] $e'),
     );
+    _vehicleSub = context.read<VehicleRepository>().watch().listen(
+      (list) {
+        if (!mounted) return;
+        setState(() => _vehicles = list);
+        _rebuildClusters();
+      },
+      onError: (Object e) => debugPrint('[vehicles] $e'),
+    );
     widget.focus.addListener(_onFocus);
     _searchFocus.addListener(_onSearchFocus);
     _history.load().then((r) {
@@ -212,6 +234,7 @@ class _ChargeTabState extends State<ChargeTab> {
     _searchFocus.removeListener(_onSearchFocus);
     _stopSensors();
     _savedSub?.cancel();
+    _vehicleSub?.cancel();
     _idleTimer?.cancel();
     _index.revision.removeListener(_onIndexChanged);
     _speech.cancel();
@@ -459,7 +482,7 @@ class _ChargeTabState extends State<ChargeTab> {
         lngCell * math.cos(_cam.target.latitude * math.pi / 180);
     final Map<String, List<StationHit>> cells = {};
     for (final StationHit h in _stations) {
-      if (_filters.active && !_filters.matchesStation(h.station)) continue;
+      if (_f.active && !_f.matchesStation(h.station)) continue;
       final String key = '${(h.station.lng / lngCell).floor()}_'
           '${(h.station.lat / latCell).floor()}';
       (cells[key] ??= []).add(h);
@@ -525,10 +548,10 @@ class _ChargeTabState extends State<ChargeTab> {
       final double km =
           Geolocator.distanceBetween(o.latitude, o.longitude, c.lat, c.lng) /
               1000;
-      if (_filters.matchesCharger(c)) items.add(NearItem(km, charger: c));
+      if (_f.matchesCharger(c)) items.add(NearItem(km, charger: c));
     }
     for (final StationHit h in _stations.take(_listLimit)) {
-      if (!_filters.active || _filters.matchesStation(h.station)) {
+      if (!_f.active || _f.matchesStation(h.station)) {
         items.add(NearItem(h.km, hit: h));
       }
     }
@@ -1065,7 +1088,7 @@ class _ChargeTabState extends State<ChargeTab> {
     final List<StationHit> out = [];
     for (final StationHit h in _stations) {
       if (_inCluster.contains(h.station.id)) continue;
-      if (_filters.active && !_filters.matchesStation(h.station)) continue;
+      if (_f.active && !_f.matchesStation(h.station)) continue;
       out.add(h);
       if (out.length >= _pinCap) break;
     }
@@ -1075,7 +1098,7 @@ class _ChargeTabState extends State<ChargeTab> {
   Set<Marker> get _markers {
     return buildChargeMarkers(
       chargers:
-      widget.data.chargers.where(_filters.matchesCharger).toList(),
+      widget.data.chargers.where(_f.matchesCharger).toList(),
       firstName: widget.data.firstName,
       onChargerTap: (c) => setState(() {
         _selectedId = c.id;
@@ -1326,6 +1349,8 @@ class _ChargeTabState extends State<ChargeTab> {
                   const SizedBox(height: 10),
                   ChargeFilterRow(
                     filters: _filters,
+                    vehicle: _vehicle?.shortName,
+                    onVehicle: () => openVehicleSwitch(context, _vehicles),
                     onChanged: (f) {
                       setState(() => _filters = f);
                       _rebuildClusters();
