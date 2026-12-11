@@ -36,6 +36,7 @@ class ChargeSheet extends StatelessWidget {
     required this.onOpenCharger,
     required this.onPickStation,
     required this.onAdd,
+    this.filtered = false,
   });
 
   final ScrollController scrollController;
@@ -64,6 +65,9 @@ class ChargeSheet extends StatelessWidget {
   final ValueChanged<StationHit> onPickStation;
   final VoidCallback onAdd;
 
+  /// A filter or the active vehicle is hiding chargers.
+  final bool filtered;
+
   @override
   Widget build(BuildContext context) {
     final List<Widget> children = [
@@ -71,33 +75,37 @@ class ChargeSheet extends StatelessWidget {
       const SizedBox(height: 14),
     ];
 
-    children.add(SheetModeChips(
-      showSaved: showSaved,
-      savedCount: savedCount,
-      onChanged: onModeChanged,
-    ));
+    children.add(
+      SheetModeChips(
+        showSaved: showSaved,
+        savedCount: savedCount,
+        onChanged: onModeChanged,
+      ),
+    );
     children.add(const SizedBox(height: 14));
 
     if (showSaved) {
       children.addAll(savedRows);
     } else if (!hasOrigin || (stationsLoading && items.isEmpty)) {
-      children.add(const Padding(
-        padding: EdgeInsets.only(top: 24),
-        child: Column(
-          children: [
-            SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: PbColors.blue,
+      children.add(
+        const Padding(
+          padding: EdgeInsets.only(top: 24),
+          child: Column(
+            children: [
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: PbColors.blue,
+                ),
               ),
-            ),
-            SizedBox(height: 12),
-            Text('Finding chargers near you…', style: PbText.body),
-          ],
+              SizedBox(height: 12),
+              Text('Finding chargers near you…', style: PbText.body),
+            ],
+          ),
         ),
-      ));
+      );
     } else if (stationsError && items.isEmpty) {
       children.addAll([
         const SizedBox(height: 16),
@@ -121,46 +129,47 @@ class ChargeSheet extends StatelessWidget {
         ),
       ]);
     } else {
-      children.add(Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          const Expanded(
-            child: Text(
-              'Chargers nearby',
-              style: TextStyle(
-                fontFamily: PbText.family,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
-                color: PbColors.indigo,
+      children.add(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const Expanded(
+              child: Text(
+                'Chargers nearby',
+                style: TextStyle(
+                  fontFamily: PbText.family,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                  color: PbColors.indigo,
+                ),
               ),
             ),
-          ),
-          if (stationsLoading)
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: PbColors.blue,
+            if (stationsLoading)
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: PbColors.blue,
+                ),
+              )
+            else
+              Text(
+                stationCount > listLimit
+                    ? 'Nearest $listLimit in view'
+                    : '${items.length} in view',
+                style: PbText.bodySmall,
               ),
-            )
-          else
-            Text(
-              stationCount > listLimit
-                  ? 'Nearest $listLimit in view'
-                  : '${items.length} in view',
-              style: PbText.bodySmall,
-            ),
-        ],
-      ));
-      children.add(Text(
-        originIsMe
-            ? 'Nearest first, from your location'
-            : 'Nearest first, from the map centre',
-        style: PbText.bodySmall,
-      ));
-      children.add(const SizedBox(height: 14));
+          ],
+        ),
+      );
+      if (!originIsMe) {
+        children.add(
+          const Text('From the map centre', style: PbText.bodySmall),
+        );
+      }
+      children.add(const SizedBox(height: 8));
 
       if (items.isEmpty) {
         children.addAll([
@@ -176,68 +185,80 @@ class ChargeSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
-            'No chargers in this area',
+          Text(
+            filtered ? 'No chargers match' : 'No chargers in this area',
             textAlign: TextAlign.center,
             style: PbText.cardTitle,
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Move or zoom the map, or list your own charger.',
+          Text(
+            filtered
+                ? 'Zoom out, or change the filters or vehicle at the top.'
+                : 'Move or zoom the map, or list your own charger.',
             textAlign: TextAlign.center,
             style: PbText.body,
           ),
           const SizedBox(height: 20),
+          if (!filtered) ChargeAddDashed(onTap: onAdd),
         ]);
       } else {
         for (int i = 0; i < items.length; i++) {
           final NearItem it = items[i];
           final Charger? c = it.charger;
           if (c != null) {
-            children.add(ChargeRowCard(
-              number: i + 1,
-              mine: true,
-              name: c.displayName(data.firstName),
-              subtitle: [
-                if (c.locality.isNotEmpty) c.locality,
-                fmtKm(it.km),
-              ].join(' · '),
-              badge: ChargerStatusBadge(charger: c),
-              selected: c.id == selectedId,
-              onTap: () => onFocusCharger(c),
-              onOpen: () => onOpenCharger(c),
-            ));
+            children.add(
+              ChargeRowCard(
+                name: c.displayName(data.firstName),
+                meta: c.locality.isNotEmpty ? c.locality : 'Your charger',
+                distance: fmtKm(it.km),
+                tag: ChargerStatusBadge(charger: c),
+                selected: c.id == selectedId,
+                onTap: () => onFocusCharger(c),
+                onOpen: () => onOpenCharger(c),
+              ),
+            );
           } else {
             final StationHit h = it.hit!;
             final Station s = h.station;
-            children.add(ChargeRowCard(
-              number: i + 1,
-              mine: false,
-              name: s.name,
-              subtitle: [
-                fmtKm(it.km),
-                if (s.powerLabel != null) s.powerLabel!,
-                if (isUnverifiedStation(s)) 'Unverified',
-                if (s.ports > 0)
-                  '${s.ports} ${s.ports == 1 ? 'port' : 'ports'}',
-              ].join(' · '),
-              badge: const ChargePill(text: 'Public station'),
-              selected: s.id == selectedId,
-              onTap: () => onPickStation(h),
-              onOpen: () => onPickStation(h),
-            ));
+            final String specs = [
+              if (s.powerLabel != null) s.powerLabel!,
+              if (s.connectors.isNotEmpty) s.connectorsLabel,
+              if (s.ports > 0) '${s.ports} ${s.ports == 1 ? 'port' : 'ports'}',
+            ].join(' · ');
+            children.add(
+              ChargeRowCard(
+                name: s.name,
+                meta: specs.isEmpty ? 'Specs not listed' : specs,
+                distance: fmtKm(it.km),
+                tag: isUnverifiedStation(s) && specs.isNotEmpty
+                    ? const ChargeTag('Unverified')
+                    : null,
+                selected: s.id == selectedId,
+                onTap: () => onPickStation(h),
+              ),
+            );
           }
-          children.add(const SizedBox(height: 12));
+          if (i < items.length - 1) {
+            children.add(
+              const Divider(
+                height: 1,
+                thickness: 1,
+                indent: 12,
+                endIndent: 12,
+                color: PbColors.line,
+              ),
+            );
+          }
         }
       }
-      children.add(ChargeAddDashed(onTap: onAdd));
     }
 
     return Container(
       decoration: const BoxDecoration(
         color: PbColors.white,
-        borderRadius:
-        BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(PbRadii.sheetTop),
+        ),
         boxShadow: [
           BoxShadow(
             color: Color(0x2614101F),

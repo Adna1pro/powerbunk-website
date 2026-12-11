@@ -191,107 +191,147 @@ class ChargeBarButton extends StatelessWidget {
 
 /// One row of the nearby list. [mine] = my charger (orange number),
 /// otherwise a public station (purple number).
+/// One row of the nearby list, Google Maps style: name and distance on the
+/// first line, the specs a driver decides on (power, plugs, ports) below.
+/// No icon on the left: the space goes to the name and the specs.
 class ChargeRowCard extends StatelessWidget {
   const ChargeRowCard({
     super.key,
-    required this.number,
-    required this.mine,
     required this.name,
-    required this.subtitle,
-    required this.badge,
+    required this.meta,
+    required this.distance,
     required this.selected,
     required this.onTap,
-    required this.onOpen,
+    this.tag,
+    this.onOpen,
   });
 
-  final int number;
-  final bool mine;
   final String name;
-  final String subtitle;
-  final Widget badge;
+
+  /// e.g. "50 kW · CCS2, Type 2 · 2 ports"
+  final String meta;
+  final String distance;
   final bool selected;
   final VoidCallback onTap;
-  final VoidCallback onOpen;
+
+  /// Small label after the specs, e.g. the host's charger status.
+  final Widget? tag;
+
+  /// Set = a chevron that opens the item (own chargers).
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: PbMotion.card,
-        padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
-        decoration: BoxDecoration(
-          color: PbColors.white,
-          borderRadius: BorderRadius.circular(PbRadii.row),
-          border: Border.all(
-            color: selected ? PbColors.blue : PbColors.line,
-            width: selected ? 2 : 1,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: PbMotion.card,
+          padding: EdgeInsets.fromLTRB(12, 12, onOpen != null ? 0 : 12, 12),
+          decoration: BoxDecoration(
+            color: selected ? PbColors.backdrop : PbColors.white,
+            borderRadius: BorderRadius.circular(16),
           ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: mine ? PbColors.yellow : PbColors.blue,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                '$number',
-                style: const TextStyle(
-                  fontFamily: PbText.family,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: PbText.family,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                              color: PbColors.ink,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          distance,
+                          style: PbText.bodySmall.copyWith(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            meta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: PbText.bodySmall.copyWith(fontSize: 13.5),
+                          ),
+                        ),
+                        if (tag != null) ...[const SizedBox(width: 8), tag!],
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: PbText.family,
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                      color: PbColors.indigo,
+              if (onOpen != null)
+                Semantics(
+                  button: true,
+                  label: 'Open charger',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onOpen,
+                    child: const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: Icon(
+                        LucideIcons.chevronRight,
+                        size: 20,
+                        color: PbColors.muted,
+                      ),
                     ),
                   ),
-                  if (subtitle.isNotEmpty)
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: PbText.bodySmall,
-                    ),
-                  const SizedBox(height: 6),
-                  Align(alignment: Alignment.centerLeft, child: badge),
-                ],
-              ),
-            ),
-            Semantics(
-              button: true,
-              label: mine ? 'Open charger' : 'Show station details',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onOpen,
-                child: const Padding(
-                  padding: EdgeInsets.all(10),
-                  child: Icon(LucideIcons.chevronRight,
-                      size: 20, color: PbColors.muted),
                 ),
-              ),
-            ),
-          ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Outlined mini label, e.g. "Unverified".
+class ChargeTag extends StatelessWidget {
+  const ChargeTag(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: PbColors.line),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontFamily: PbText.family,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: PbColors.muted,
         ),
       ),
     );
@@ -348,10 +388,12 @@ class ChargeDashedRRect extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final Path path = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        (Offset.zero & size).deflate(0.75),
-        Radius.circular(radius),
-      ));
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(0.75),
+          Radius.circular(radius),
+        ),
+      );
     final Paint paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke

@@ -75,7 +75,10 @@ class ChargeSearchBar extends StatelessWidget {
               decoration: InputDecoration(
                 isCollapsed: true,
                 border: InputBorder.none,
-                hintText: listening ? 'Listening…' : 'Search here',
+                hintText: listening
+                    ? 'Listening…'
+                    : 'Search chargers or places',
+                hintMaxLines: 1,
                 hintStyle: const TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 16,
@@ -98,15 +101,19 @@ class ChargeSearchBar extends StatelessWidget {
               label: 'Clear search',
               onTap: onClear,
             ),
-          const SizedBox(width: 2),
-          PbBadged(
-            label: data.bellLabel,
-            child: ChargeBarButton(
-              icon: LucideIcons.bell,
-              label: 'Notifications',
-              onTap: onBell,
+          // The bell shows only when there is something to read; an empty
+          // bell is clutter on a driver's map.
+          if (data.bellLabel != null) ...[
+            const SizedBox(width: 2),
+            PbBadged(
+              label: data.bellLabel,
+              child: ChargeBarButton(
+                icon: LucideIcons.bell,
+                label: 'Notifications',
+                onTap: onBell,
+              ),
             ),
-          ),
+          ],
           const SizedBox(width: 4),
           PbBadged(
             label: data.profileIncomplete ? '!' : null,

@@ -14,7 +14,8 @@ import 'package:powerbunkhost/models/vehicle.dart';
 import 'package:powerbunkhost/services/report_repository.dart';
 import 'package:powerbunkhost/services/saved_repository.dart';
 import 'package:powerbunkhost/services/vehicle_repository.dart';
-import 'package:powerbunkhost/widgets/vehicle_sheet.dart';
+import 'package:powerbunkhost/screens/add_vehicle_screen.dart';
+import 'package:powerbunkhost/screens/vehicles_screen.dart';
 import 'package:powerbunkhost/widgets/report_sheet.dart';
 import 'package:powerbunkhost/widgets/save_tag_sheet.dart';
 import 'package:powerbunkhost/widgets/saved_widgets.dart';
@@ -245,6 +246,20 @@ class _ChargeTabState extends State<ChargeTab> {
     _extent.dispose();
     _bearing.dispose();
     super.dispose();
+  }
+
+  /// Vehicle tray: makes [id] the active vehicle (null = any vehicle).
+  Future<void> _pickVehicle(String? id) async {
+    try {
+      await context.read<VehicleRepository>().setActive(id);
+    } catch (e) {
+      debugPrint('[vehicles] switch failed: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text("Couldn't switch vehicle. Check your connection."),
+        ));
+      }
+    }
   }
 
   void _onSearchFocus() {
@@ -1349,8 +1364,13 @@ class _ChargeTabState extends State<ChargeTab> {
                   const SizedBox(height: 10),
                   ChargeFilterRow(
                     filters: _filters,
-                    vehicle: _vehicle?.shortName,
-                    onVehicle: () => openVehicleSwitch(context, _vehicles),
+                    vehicles: _vehicles,
+                    onPickVehicle: _pickVehicle,
+                    onAddVehicle: () => openAddVehicle(context),
+                    onManageVehicles: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => const VehiclesScreen()),
+                    ),
                     onChanged: (f) {
                       setState(() => _filters = f);
                       _rebuildClusters();
@@ -1425,6 +1445,7 @@ class _ChargeTabState extends State<ChargeTab> {
       onOpenCharger: widget.onEdit,
       onPickStation: (h) => _pickStation(h, move: true),
       onAdd: widget.onAdd,
+      filtered: _f.active,
     );
   }
 }
