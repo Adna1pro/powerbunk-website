@@ -65,6 +65,8 @@ class RoutesService {
         'destination': place(to),
         if (via.isNotEmpty) 'intermediates': [for (final LatLng v in via) place(v)],
         'travelMode': 'DRIVE',
+        // Live traffic, so drive times and arrival times are real.
+        'routingPreference': 'TRAFFIC_AWARE',
         'languageCode': 'en-IN',
         'units': 'METRIC',
       }),

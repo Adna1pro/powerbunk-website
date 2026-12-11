@@ -38,7 +38,23 @@ void main() {
   test('catalog: brands per type and search', () {
     expect(brandsOf(VehicleType.car), contains('Tata'));
     expect(modelsOf(VehicleType.twoWheeler, 'Ather'), isNotEmpty);
-    expect(searchCatalog('ather 450').length, 2);
+    expect(searchCatalog('ather 450').length, greaterThanOrEqualTo(2));
     expect(searchCatalog('  '), isEmpty);
+  });
+
+  test('catalog: specs from the crawl', () {
+    final EvModel nexon = findModel('Tata', 'Nexon EV')!;
+    expect(nexon.plugs, ['CCS2', 'Type 2']);
+    expect(nexon.batteries, isNotEmpty);
+    expect(nexon.rangeKm, greaterThan(200));
+    expect(nexon.specLine, contains('kWh'));
+    expect(findModel('Ather', 'Rizta')!.plugs, contains('LECCS'));
+    expect(findModel('MG', 'Comet EV')!.plugs, ['Type 2']);
+    // Every model can be picked: no empty plug lists, no duplicates.
+    final Set<String> names = {};
+    for (final EvModel m in kEvCatalog) {
+      expect(m.plugs, isNotEmpty, reason: m.name);
+      expect(names.add('${m.type}|${m.name}'), isTrue, reason: m.name);
+    }
   });
 }

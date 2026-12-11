@@ -8,6 +8,8 @@ import 'package:powerbunkhost/models/home_data.dart';
 import 'package:powerbunkhost/screens/my_chargers_screen.dart';
 import 'package:powerbunkhost/widgets/charger_card.dart';
 import 'package:powerbunkhost/widgets/host_requests.dart';
+import 'package:powerbunkhost/services/engagement_repository.dart';
+import 'package:provider/provider.dart';
 import 'package:powerbunkhost/widgets/pb_badged.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_footer.dart';
@@ -54,6 +56,20 @@ class HostTab extends StatefulWidget {
 class _HostTabState extends State<HostTab> {
   /// null = "All" (overview of every live charger).
   String? _selectedId;
+
+  // Views / Directions / Saves for the chargers shown (fetched per scope).
+  String _engKey = '';
+  Future<Map<String, int>>? _engFuture;
+
+  Future<Map<String, int>> _engagement(List<Charger> scope) {
+    final List<String> ids = [for (final Charger c in scope) c.id];
+    final String key = ids.join(',');
+    if (key != _engKey || _engFuture == null) {
+      _engKey = key;
+      _engFuture = context.read<EngagementRepository>().totals(ids);
+    }
+    return _engFuture!;
+  }
 
   HomeData get data => widget.data;
 
@@ -340,6 +356,24 @@ class _HostTabState extends State<HostTab> {
             const SizedBox(width: 10),
             Expanded(child: _Stat(value: _earned(scope), label: 'This month')),
           ],
+        ),
+        const SizedBox(height: 10),
+        FutureBuilder<Map<String, int>>(
+          future: _engagement(scope),
+          builder: (context, snap) {
+            String v(String k) =>
+                snap.hasData ? '${snap.data![k] ?? 0}' : '—';
+            return Row(
+              children: [
+                Expanded(child: _Stat(value: v('view'), label: 'Views')),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: _Stat(value: v('directions'), label: 'Directions')),
+                const SizedBox(width: 10),
+                Expanded(child: _Stat(value: v('save'), label: 'Saves')),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 10),
         Row(

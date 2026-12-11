@@ -1,17 +1,53 @@
 // lib/features/charge/charge_filters.dart
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
+import 'package:powerbunkhost/features/charge/charge_models.dart';
+import 'package:powerbunkhost/features/charge/station_facets.dart';
 import 'package:powerbunkhost/models/charger.dart';
 import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/models/vehicle.dart';
 
 /// Edit these lists to change the options in the trays.
-const List<double> kKwOptions = [7, 22, 50];
+const List<double> kKwOptions = [7, 25, 60, 120];
 const List<int> kPriceOptions = [10, 15, 20]; // rupees per kWh
 
+/// Every speed in the Filters screen.
+const List<double> kKwAll = [7, 15, 25, 60, 90, 120, 150, 240];
+const List<double> kRatingOptions = [3, 4, 4.5];
+
+enum ChargeSort { relevance, nearest, fastest, cheapest, rating, free }
+
+extension ChargeSortX on ChargeSort {
+  String get label => switch (this) {
+    ChargeSort.relevance => 'Best match',
+    ChargeSort.nearest => 'Nearest',
+    ChargeSort.fastest => 'Fastest',
+    ChargeSort.cheapest => 'Cheapest',
+    ChargeSort.rating => 'Top rated',
+    ChargeSort.free => 'Most free',
+  };
+}
+
+const Object _keep = Object();
+
 class ChargeFilters {
-  const ChargeFilters({this.type, this.minKw, this.maxPrice, this.plugs});
+  const ChargeFilters({
+    this.type,
+    this.minKw,
+    this.maxPrice,
+    this.plugs,
+    this.sort = ChargeSort.relevance,
+    this.freeNow = false,
+    this.openNow = false,
+    this.verifiedOnly = false,
+    this.access = const {},
+    this.vehicles = const {},
+    this.places = const {},
+    this.networks = const {},
+    this.minRating,
+  });
 
   final String? type; // 'AC' or 'DC'
   final double? minKw;
@@ -20,17 +56,146 @@ class ChargeFilters {
   /// Plugs of the active vehicle (models/vehicle.dart); null = any plug.
   final List<String>? plugs;
 
-  bool get active =>
-      type != null || minKw != null || maxPrice != null || plugs != null;
+  final ChargeSort sort;
 
-  ChargeFilters withType(String? v) =>
-      ChargeFilters(type: v, minKw: minKw, maxPrice: maxPrice, plugs: plugs);
-  ChargeFilters withKw(double? v) =>
-      ChargeFilters(type: type, minKw: v, maxPrice: maxPrice, plugs: plugs);
-  ChargeFilters withPrice(int? v) =>
-      ChargeFilters(type: type, minKw: minKw, maxPrice: v, plugs: plugs);
-  ChargeFilters withPlugs(List<String>? v) =>
-      ChargeFilters(type: type, minKw: minKw, maxPrice: maxPrice, plugs: v);
+  /// Live: a free port now (Google) or a host taking requests.
+  final bool freeNow;
+
+  /// Hides chargers known to be closed now.
+  final bool openNow;
+
+  /// Hides chargers without power or plug details.
+  final bool verifiedOnly;
+
+  /// Ids from station_facets.dart (kAccessKinds, kVehicleKinds,
+  /// kPlaceKinds) and network names ("Tata Power", "Powerbunk").
+  final Set<String> access;
+  final Set<String> vehicles;
+  final Set<String> places;
+  final Set<String> networks;
+
+  /// Google rating, e.g. 4 = 4 stars and up.
+  final double? minRating;
+
+  bool get active =>
+      type != null ||
+      minKw != null ||
+      maxPrice != null ||
+      plugs != null ||
+      freeNow ||
+      openNow ||
+      verifiedOnly ||
+      access.isNotEmpty ||
+      vehicles.isNotEmpty ||
+      places.isNotEmpty ||
+      networks.isNotEmpty ||
+      minRating != null;
+
+  /// How many groups are set, sort included (the badge on "Filters").
+  int get count => [
+    type != null,
+    minKw != null,
+    maxPrice != null,
+    plugs != null,
+    freeNow,
+    openNow,
+    verifiedOnly,
+    access.isNotEmpty,
+    vehicles.isNotEmpty,
+    places.isNotEmpty,
+    networks.isNotEmpty,
+    minRating != null,
+    sort != ChargeSort.relevance,
+  ].where((b) => b).length;
+
+  /// "Fast · Free now · CCS2" for the search row.
+  String get summary => [
+    if (type == 'DC') 'Fast' else if (type == 'AC') 'AC',
+    if (minKw != null) '${minKw!.round()}+ kW',
+    ...?plugs,
+    if (freeNow) 'Free now',
+    if (openNow) 'Open now',
+    if (minRating != null) '${_stars(minRating!)}★+',
+    if (maxPrice != null) 'Up to ₹$maxPrice',
+    ...networks,
+    if (places.isNotEmpty)
+      '${places.length} place type${places.length == 1 ? '' : 's'}',
+    if (sort != ChargeSort.relevance) sort.label,
+  ].join(' · ');
+
+  static String _stars(double r) =>
+      r == r.roundToDouble() ? '${r.round()}' : r.toString();
+
+  ChargeFilters copyWith({
+    Object? type = _keep,
+    Object? minKw = _keep,
+    Object? maxPrice = _keep,
+    Object? plugs = _keep,
+    ChargeSort? sort,
+    bool? freeNow,
+    bool? openNow,
+    bool? verifiedOnly,
+    Set<String>? access,
+    Set<String>? vehicles,
+    Set<String>? places,
+    Set<String>? networks,
+    Object? minRating = _keep,
+  }) => ChargeFilters(
+    type: identical(type, _keep) ? this.type : type as String?,
+    minKw: identical(minKw, _keep) ? this.minKw : minKw as double?,
+    maxPrice: identical(maxPrice, _keep) ? this.maxPrice : maxPrice as int?,
+    plugs: identical(plugs, _keep) ? this.plugs : plugs as List<String>?,
+    sort: sort ?? this.sort,
+    freeNow: freeNow ?? this.freeNow,
+    openNow: openNow ?? this.openNow,
+    verifiedOnly: verifiedOnly ?? this.verifiedOnly,
+    access: access ?? this.access,
+    vehicles: vehicles ?? this.vehicles,
+    places: places ?? this.places,
+    networks: networks ?? this.networks,
+    minRating: identical(minRating, _keep)
+        ? this.minRating
+        : minRating as double?,
+  );
+
+  ChargeFilters withType(String? v) => copyWith(type: v);
+  ChargeFilters withKw(double? v) => copyWith(minKw: v);
+  ChargeFilters withPrice(int? v) => copyWith(maxPrice: v);
+  ChargeFilters withPlugs(List<String>? v) => copyWith(plugs: v);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChargeFilters &&
+      other.type == type &&
+      other.minKw == minKw &&
+      other.maxPrice == maxPrice &&
+      listEquals(other.plugs, plugs) &&
+      other.sort == sort &&
+      other.freeNow == freeNow &&
+      other.openNow == openNow &&
+      other.verifiedOnly == verifiedOnly &&
+      setEquals(other.access, access) &&
+      setEquals(other.vehicles, vehicles) &&
+      setEquals(other.places, places) &&
+      setEquals(other.networks, networks) &&
+      other.minRating == minRating;
+
+  @override
+  int get hashCode => Object.hash(
+    type,
+    minKw,
+    maxPrice,
+    plugs == null ? null : Object.hashAll(plugs!),
+    sort,
+    freeNow,
+    openNow,
+    verifiedOnly,
+    Object.hashAllUnordered(access),
+    Object.hashAllUnordered(vehicles),
+    Object.hashAllUnordered(places),
+    Object.hashAllUnordered(networks),
+    minRating,
+  );
 
   /// Unknown specs never match while a filter is on.
   bool matchesStation(Station s) {
@@ -48,17 +213,28 @@ class ChargeFilters {
       final int? p = s.price;
       if (p == null || p > maxPrice!) return false;
     }
+    if (freeNow && !isFreeNow(s)) return false;
+    if (openNow && isOpenNow(s) == false) return false;
+    if (verifiedOnly && isUnverifiedStation(s)) return false;
+    if (access.isNotEmpty && !access.contains(accessOf(s))) return false;
+    if (vehicles.isNotEmpty && !vehiclesOf(s).any(vehicles.contains)) {
+      return false;
+    }
+    if (places.isNotEmpty && !placesOf(s).any(places.contains)) return false;
+    if (networks.isNotEmpty && !networks.contains(networkOf(s))) return false;
+    if (minRating != null && (s.rating ?? 0) < minRating!) return false;
     return true;
   }
 
+  /// The host's own chargers (shown on the map to their owner).
   bool matchesCharger(Charger c) {
+    final String? plug = switch (c.kind) {
+      ChargerKind.homeSocket || ChargerKind.portable => '3-pin',
+      ChargerKind.acCharger => 'Type 2',
+      ChargerKind.dcFast => 'CCS2',
+      ChargerKind.evCharger => null,
+    };
     if (plugs != null) {
-      final String? plug = switch (c.kind) {
-        ChargerKind.homeSocket || ChargerKind.portable => '3-pin',
-        ChargerKind.acCharger => 'Type 2',
-        ChargerKind.dcFast => 'CCS2',
-        ChargerKind.evCharger => null,
-      };
       if (plug == null || !plugs!.contains(plug)) return false;
     }
     if (type != null) {
@@ -74,8 +250,71 @@ class ChargeFilters {
       final int? p = c.price;
       if (p == null || p > maxPrice!) return false;
     }
+    // Live state, places and ratings aren't known for the host's own list.
+    if (freeNow || places.isNotEmpty || minRating != null) return false;
+    if (access.isNotEmpty && !access.contains('public')) return false;
+    if (networks.isNotEmpty && !networks.contains(kPowerbunkNetwork)) {
+      return false;
+    }
+    if (vehicles.isNotEmpty) {
+      final Set<String> fits = switch (plug) {
+        '3-pin' => {'bike', 'three'},
+        null => const {},
+        _ => {'car'},
+      };
+      if (!fits.any(vehicles.contains)) return false;
+    }
     return true;
   }
+}
+
+/// Puts the list in [sort] order. Relevance = distance, nudged: free or
+/// bookable chargers come up, ones with missing details go down.
+List<NearItem> sortNear(List<NearItem> items, ChargeSort sort) {
+  double rel(NearItem it) {
+    final Station? s = it.hit?.station;
+    if (s == null) return it.km;
+    double f = 1;
+    if (isFreeNow(s)) f *= 0.75;
+    if (isUnverifiedStation(s)) f *= 1.5;
+    if (isOpenNow(s) == false) f *= 1.6;
+    return it.km * f;
+  }
+
+  // Unknown values go last; ties go to the nearest.
+  int by(NearItem a, NearItem b, double? Function(Station s) v, bool desc) {
+    final double? x = a.hit == null ? null : v(a.hit!.station);
+    final double? y = b.hit == null ? null : v(b.hit!.station);
+    if (x == null && y == null) return a.km.compareTo(b.km);
+    if (x == null) return 1;
+    if (y == null) return -1;
+    final int c = desc ? y.compareTo(x) : x.compareTo(y);
+    return c != 0 ? c : a.km.compareTo(b.km);
+  }
+
+  final List<NearItem> out = [...items];
+  switch (sort) {
+    case ChargeSort.relevance:
+      out.sort((a, b) => rel(a).compareTo(rel(b)));
+    case ChargeSort.nearest:
+      out.sort((a, b) => a.km.compareTo(b.km));
+    case ChargeSort.fastest:
+      out.sort((a, b) => by(a, b, (s) => s.kwMax, true));
+    case ChargeSort.cheapest:
+      out.sort((a, b) => by(a, b, (s) => s.price?.toDouble(), false));
+    case ChargeSort.rating:
+      out.sort((a, b) => by(a, b, (s) => s.rating, true));
+    case ChargeSort.free:
+      out.sort(
+        (a, b) => by(
+          a,
+          b,
+          (s) => s.freeNow?.toDouble() ?? (isFreeNow(s) ? 1 : null),
+          true,
+        ),
+      );
+  }
+  return out;
 }
 
 /// Shown as an "Unverified" label when NO filter is on.
@@ -97,7 +336,17 @@ class ChargeFilterRow extends StatefulWidget {
     this.onPickVehicle,
     this.onAddVehicle,
     this.onManageVehicles,
+    this.tag,
+    this.onClearTag,
+    this.onOpenAll,
   });
+
+  /// Opens the full Filters screen (the first chip, with a count).
+  final VoidCallback? onOpenAll;
+
+  /// An operator picked up from the search ("Tata Power"), removable.
+  final String? tag;
+  final VoidCallback? onClearTag;
 
   final ChargeFilters filters;
   final ValueChanged<ChargeFilters> onChanged;
@@ -165,6 +414,16 @@ class _ChargeFilterRowState extends State<ChargeFilterRow> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 2),
               children: [
+                if (widget.onOpenAll != null) ...[
+                  FiltersCapsule(
+                    count: _f.count,
+                    onTap: () {
+                      _close();
+                      widget.onOpenAll!();
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 if (widget.onAddVehicle != null) ...[
                   _Capsule(
                     label:
@@ -180,11 +439,46 @@ class _ChargeFilterRowState extends State<ChargeFilterRow> {
                   ),
                   const SizedBox(width: 8),
                 ],
+                if (_f.plugs != null) ...[
+                  _Capsule(
+                    label: _f.plugs!.join(' / '),
+                    icon: LucideIcons.x,
+                    on: true,
+                    onTap: () => _apply(_f.withPlugs(null)),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                if (widget.tag != null) ...[
+                  _Capsule(
+                    label: widget.tag!,
+                    icon: LucideIcons.x,
+                    on: true,
+                    onTap: () => widget.onClearTag?.call(),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                if (_f.sort != ChargeSort.relevance) ...[
+                  _Capsule(
+                    label: _f.sort.label,
+                    icon: LucideIcons.x,
+                    on: true,
+                    onTap: () =>
+                        _apply(_f.copyWith(sort: ChargeSort.relevance)),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 _Capsule(
                   label: 'Fast',
                   icon: LucideIcons.zap,
                   on: fast,
                   onTap: () => _apply(_f.withType(fast ? null : 'DC')),
+                ),
+                const SizedBox(width: 8),
+                _Capsule(
+                  label: 'Free now',
+                  icon: LucideIcons.circleCheck,
+                  on: _f.freeNow,
+                  onTap: () => _apply(_f.copyWith(freeNow: !_f.freeNow)),
                 ),
                 const SizedBox(width: 8),
                 _Capsule(
@@ -325,6 +619,174 @@ class _ChargeFilterRowState extends State<ChargeFilterRow> {
   }
 }
 
+/// "Filters" with a count of what is set. Opens the full screen.
+class FiltersCapsule extends StatelessWidget {
+  const FiltersCapsule({
+    super.key,
+    required this.count,
+    required this.onTap,
+    this.flat = false,
+  });
+
+  final int count;
+  final VoidCallback onTap;
+
+  /// No shadow (inside the search dropdown).
+  final bool flat;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: count == 0 ? 'All filters' : 'All filters, $count on',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          alignment: Alignment.center,
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+          decoration: BoxDecoration(
+            color: PbColors.white,
+            borderRadius: BorderRadius.circular(PbRadii.chip),
+            border: Border.all(
+              color: count > 0 ? PbColors.ink : PbColors.line,
+              width: count > 0 ? 1.5 : 1,
+            ),
+            boxShadow: flat
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Color(0x1A0A0A0A),
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                      spreadRadius: -3,
+                    ),
+                  ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                LucideIcons.slidersHorizontal,
+                size: 16,
+                color: PbColors.ink,
+              ),
+              const SizedBox(width: 6),
+              const Text(
+                'Filters',
+                style: TextStyle(
+                  fontFamily: PbText.family,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: PbColors.ink,
+                ),
+              ),
+              if (count > 0) ...[
+                const SizedBox(width: 6),
+                Container(
+                  constraints: const BoxConstraints(minWidth: 18),
+                  height: 18,
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: PbColors.ink,
+                    borderRadius: BorderRadius.all(Radius.circular(9)),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: const TextStyle(
+                      fontFamily: PbText.family,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: PbColors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Filter while you search: one-tap toggles at the top of the search
+/// dropdown. They apply to what the search shows next.
+class ChargeQuickFilters extends StatelessWidget {
+  const ChargeQuickFilters({
+    super.key,
+    required this.filters,
+    required this.onChanged,
+    required this.onOpenAll,
+  });
+
+  final ChargeFilters filters;
+  final ValueChanged<ChargeFilters> onChanged;
+  final VoidCallback onOpenAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final ChargeFilters f = filters;
+    final bool fast = f.type == 'DC';
+    final bool top = f.minRating != null;
+    final bool pb = f.networks.contains(kPowerbunkNetwork);
+    Widget chip(String label, IconData icon, bool on, ChargeFilters next) =>
+        Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: _Capsule(
+            label: label,
+            icon: icon,
+            on: on,
+            flat: true,
+            onTap: () => onChanged(next),
+          ),
+        );
+    return SizedBox(
+      height: 36,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: [
+          FiltersCapsule(count: f.count, onTap: onOpenAll, flat: true),
+          chip('Fast', LucideIcons.zap, fast, f.withType(fast ? null : 'DC')),
+          chip(
+            'Free now',
+            LucideIcons.circleCheck,
+            f.freeNow,
+            f.copyWith(freeNow: !f.freeNow),
+          ),
+          chip(
+            'Open now',
+            LucideIcons.clock,
+            f.openNow,
+            f.copyWith(openNow: !f.openNow),
+          ),
+          chip(
+            'Top rated',
+            LucideIcons.star,
+            top,
+            f.copyWith(
+              minRating: top ? null : 4.0,
+              sort: top ? ChargeSort.relevance : ChargeSort.rating,
+            ),
+          ),
+          chip(
+            'Powerbunk',
+            LucideIcons.plugZap,
+            pb,
+            f.copyWith(
+              networks: pb
+                  ? (f.networks.toSet()..remove(kPowerbunkNetwork))
+                  : {...f.networks, kPowerbunkNetwork},
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _TrayCard extends StatelessWidget {
   const _TrayCard({required this.child});
 
@@ -455,6 +917,7 @@ class _Capsule extends StatelessWidget {
     this.icon,
     this.arrow = false,
     this.open = false,
+    this.flat = false,
   });
 
   final String label;
@@ -463,6 +926,7 @@ class _Capsule extends StatelessWidget {
   final IconData? icon;
   final bool arrow;
   final bool open;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
@@ -489,14 +953,16 @@ class _Capsule extends StatelessWidget {
               color: on || open ? PbColors.ink : PbColors.line,
               width: open && !on ? 1.5 : 1,
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1A0A0A0A),
-                blurRadius: 10,
-                offset: Offset(0, 3),
-                spreadRadius: -3,
-              ),
-            ],
+            boxShadow: flat
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Color(0x1A0A0A0A),
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                      spreadRadius: -3,
+                    ),
+                  ],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

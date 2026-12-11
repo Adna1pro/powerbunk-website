@@ -156,13 +156,7 @@ class _VehicleCard extends StatelessWidget {
                   color: PbColors.backdrop,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(
-                  v.type == VehicleType.twoWheeler
-                      ? LucideIcons.scooter
-                      : LucideIcons.car,
-                  size: 22,
-                  color: PbColors.ink,
-                ),
+                child: Icon(vehicleIcon(v.type), size: 22, color: PbColors.ink),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -175,7 +169,17 @@ class _VehicleCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(v.type.label, style: PbText.bodySmall),
+                    Text(
+                      [
+                        v.type.label,
+                        if (findModel(v.brand, v.model)?.specLine
+                            case final String s when s.isNotEmpty)
+                          s,
+                      ].join(' · '),
+                      style: PbText.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                 ),
               ),

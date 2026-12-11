@@ -450,6 +450,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         onAccepting: _setAccepting,
                       ),
                       ChargeTab(
+                        active: tab == HomeTab.charge,
                         data: data,
                         focus: _focus,
                         onAdd: _add,

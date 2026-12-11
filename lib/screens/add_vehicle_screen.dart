@@ -219,7 +219,14 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                     children: [
                       Text(m.name, style: PbText.input.copyWith(fontSize: 16)),
                       Text(
-                        '${m.type.label} · ${m.plugs.join(', ')}',
+                        [
+                          m.type.label,
+                          if (m.specLine.isNotEmpty)
+                            m.specLine
+                          else
+                            m.plugs.join(', '),
+                          if (m.discontinued) 'no longer sold',
+                        ].join(' · '),
                         style: PbText.bodySmall,
                       ),
                     ],
@@ -272,16 +279,181 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
           ),
         ],
       ],
+      if (_model != null && _model != _other && _brand != _other)
+        if (findModel(_brand!, _model!) case final EvModel m) ...[
+          const SizedBox(height: 20),
+          EvSpecCard(model: m),
+        ],
       if (_model != null) ...[
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         _PlugsBox(plugs: _plugs, onChange: _editPlugs),
       ],
     ];
   }
 }
 
-IconData _iconOf(VehicleType t) =>
-    t == VehicleType.twoWheeler ? LucideIcons.scooter : LucideIcons.car;
+IconData _iconOf(VehicleType t) => vehicleIcon(t);
+
+IconData vehicleIcon(VehicleType t) => switch (t) {
+  VehicleType.twoWheeler => LucideIcons.scooter,
+  VehicleType.threeWheeler => LucideIcons.carTaxiFront,
+  VehicleType.car => LucideIcons.car,
+};
+
+/// "₹14.54 lakh", "₹1.2 crore", "₹72,000".
+String priceLabel(int p) {
+  String trim(double v) {
+    final String s = v.toStringAsFixed(2);
+    return s.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  if (p >= 10000000) return '₹${trim(p / 10000000)} crore';
+  if (p >= 100000) return '₹${trim(p / 100000)} lakh';
+  final String d = p.toString();
+  return d.length <= 3
+      ? '₹$d'
+      : '₹${d.substring(0, d.length - 3)},${d.substring(d.length - 3)}';
+}
+
+/// What the catalog knows about a model: battery, range, charging, year.
+class EvSpecCard extends StatelessWidget {
+  const EvSpecCard({super.key, required this.model});
+
+  final EvModel model;
+
+  static String _kw(double v) => v < 1
+      ? '${(v * 1000).round()} W'
+      : v == v.roundToDouble()
+      ? '${v.round()} kW'
+      : '${v.toStringAsFixed(1)} kW';
+
+  @override
+  Widget build(BuildContext context) {
+    final EvModel m = model;
+    final bool car = m.type == VehicleType.car;
+    final List<(IconData, String, String)> facts = [
+      if (m.batteries.isNotEmpty)
+        (LucideIcons.batteryCharging, 'Battery', m.batteryLabel),
+      if (m.rangeKm != null)
+        (LucideIcons.route, 'Range', 'Up to ${m.rangeKm} km'),
+      if (m.dcKw != null)
+        (LucideIcons.zap, 'Fast charge', 'DC up to ${_kw(m.dcKw!)}')
+      else if (car && !m.plugs.contains(kCcs2))
+        (LucideIcons.zap, 'Fast charge', 'AC only'),
+      if (m.acKw != null)
+        (
+          LucideIcons.plug,
+          car ? 'AC charging' : 'Home charger',
+          'Up to ${_kw(m.acKw!)}',
+        ),
+      if (m.topKmh != null)
+        (LucideIcons.gauge, 'Top speed', '${m.topKmh} km/h'),
+      if (m.year != null) (LucideIcons.calendar, 'Latest version', '${m.year}'),
+      if (m.priceFrom != null)
+        (LucideIcons.indianRupee, 'Price from', priceLabel(m.priceFrom!)),
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+      decoration: BoxDecoration(
+        color: PbColors.white,
+        borderRadius: BorderRadius.circular(PbRadii.field),
+        border: Border.all(color: PbColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  m.name,
+                  style: PbText.input.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (m.discontinued)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(PbRadii.chip),
+                    border: Border.all(color: PbColors.line),
+                  ),
+                  child: const Text(
+                    'No longer sold',
+                    style: TextStyle(
+                      fontFamily: PbText.family,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: PbColors.muted,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (facts.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text('Specs not published yet.', style: PbText.bodySmall),
+            )
+          else ...[
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, c) => Wrap(
+                runSpacing: 12,
+                children: [
+                  for (final (IconData i, String k, String v) in facts)
+                    SizedBox(
+                      width: c.maxWidth / 2,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(i, size: 17, color: PbColors.ink),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  k,
+                                  style: PbText.bodySmall.copyWith(
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Text(
+                                  v,
+                                  style: const TextStyle(
+                                    fontFamily: PbText.family,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: PbColors.ink,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Text(
+            'Specs from evindia.online, cardekho.com and autocarindia.com. Check your '
+            'vehicle\'s manual for the exact version.',
+            style: PbText.bodySmall.copyWith(fontSize: 11.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _Heading extends StatelessWidget {
   const _Heading(this.text);

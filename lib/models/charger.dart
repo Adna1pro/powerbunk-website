@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:powerbunkhost/models/open_hours.dart';
 
 enum ChargerKind { homeSocket, acCharger, portable, dcFast, evCharger }
 
@@ -58,6 +59,7 @@ class Charger {
     this.price,
     this.gunCount = 0,
     this.gunPlugs = const [],
+    this.hours,
   });
 
   /// Values of the "status" field. Hosts can only move a charger to
@@ -110,6 +112,9 @@ class Charger {
 
   /// Plug names from the Phase 2 guns ("CCS2", "Type 2", "3-pin").
   final List<String> gunPlugs;
+
+  /// Opening hours from the Phase 2 details (null = not set / any time).
+  final OpenHours? hours;
 
   /// What drivers can plug in: the guns, or a guess from the type.
   List<String> get plugs {
@@ -230,6 +235,7 @@ class Charger {
       price: rawPrice is num ? rawPrice.toInt() : null,
       gunCount: rawGuns is List ? rawGuns.length : 0,
       gunPlugs: gunPlugs,
+      hours: OpenHours.fromMap(dm['common']),
     );
   }
 

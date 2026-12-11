@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:powerbunkhost/models/open_hours.dart';
 
 /// A public charging station (Open Charge Map, OpenStreetMap or manual).
 /// Comes from the stations file (StationIndex) or, until 8b is finished,
@@ -21,6 +22,13 @@ class Station {
     this.hostUid,
     this.accepting = false,
     this.busy = false,
+    this.hours,
+    this.freeNow,
+    this.freeOf,
+    this.access,
+    this.rating,
+    this.ratingCount,
+    this.openNow,
   });
 
   final String id; // ocm_<id>, osm_<n|w|r><id> or manual_<id>
@@ -45,32 +53,101 @@ class Station {
   final String? hostUid;
   final bool accepting; // the host takes requests now
   final bool busy; // a driver is charging there now
+  final OpenHours? hours; // the host's hours (Powerbunk only)
+
+  /// Google's live connector availability ('google' stations, when known).
+  final int? freeNow;
+  final int? freeOf;
+
+  /// 'public', 'restricted' or 'private' (Open Charge Map usage type);
+  /// null = not stated, treated as public.
+  final String? access;
+
+  /// Google rating 1-5 and how many people rated ('google' stations, or
+  /// ones Google matched).
+  final double? rating;
+  final int? ratingCount;
+
+  /// Google's "open now" (null = unknown).
+  final bool? openNow;
 
   /// Other names of the same place (when two rows were merged).
   final List<String> otherNames;
 
   bool get isOpenChargeMap => source == 'ocm';
+
+  /// Same station with Google's live availability added.
+  Station withLive(int? free, int? of) => _copy(freeNow: free, freeOf: of);
+
+  /// Same station with what Google knows about it (live count, rating,
+  /// open now). Our own data stays.
+  Station withGoogle(Station g) => _copy(
+    freeNow: g.freeNow ?? freeNow,
+    freeOf: g.freeNow != null ? g.freeOf : freeOf,
+    rating: g.rating ?? rating,
+    ratingCount: g.ratingCount ?? ratingCount,
+    openNow: g.openNow ?? openNow,
+  );
+
+  Station _copy({
+    int? freeNow,
+    int? freeOf,
+    double? rating,
+    int? ratingCount,
+    bool? openNow,
+  }) => Station(
+    id: id,
+    name: name,
+    address: address,
+    lat: lat,
+    lng: lng,
+    connectors: connectors,
+    ports: ports,
+    kwPerPort: kwPerPort,
+    kwMax: kwMax,
+    operator: operator,
+    source: source,
+    otherNames: otherNames,
+    price: price,
+    hostUid: hostUid,
+    accepting: accepting,
+    busy: busy,
+    hours: hours,
+    freeNow: freeNow ?? this.freeNow,
+    freeOf: freeOf ?? this.freeOf,
+    access: access,
+    rating: rating ?? this.rating,
+    ratingCount: ratingCount ?? this.ratingCount,
+    openNow: openNow ?? this.openNow,
+  );
+
   bool get isPowerbunk => source == 'powerbunk';
+  bool get isGoogle => source == 'google';
 
   /// The host's charger id (Powerbunk chargers only).
   String get chargerId => id.startsWith('pb_') ? id.substring(3) : id;
 
   /// "Available", "In use" or "Not taking requests" (Powerbunk only).
-  String? get liveStatus => !isPowerbunk
-      ? null
-      : busy
-          ? 'In use'
-          : accepting
-              ? 'Available'
-              : 'Not taking requests';
+  String? get liveStatus {
+    if (freeNow != null && freeOf != null && freeOf! > 0) {
+      return freeNow == 0 ? 'All in use' : '$freeNow of $freeOf free';
+    }
+    if (!isPowerbunk) return null;
+    if (busy) return 'In use';
+    if (hours?.isOpenAt(DateTime.now()) == false) return 'Closed now';
+    return accepting ? 'Available' : 'Not taking requests';
+  }
+
   bool get isOpenStreetMap => source == 'osm';
 
   static const Set<String> _dcTypes = {
-    'CCS1', 'CCS2', 'CHAdeMO', 'GB/T', 'Tesla',
+    'CCS1',
+    'CCS2',
+    'CHAdeMO',
+    'GB/T',
+    'Tesla',
   };
-  static const Set<String> _acTypes = {
-    'Type 1', 'Type 2', 'Type 3', '3-pin',
-  };
+  static const Set<String> _acTypes = {'Type 1', 'Type 2', 'Type 3', '3-pin'};
 
   /// ESTIMATE from the connector names (not confirmed by the operator).
   bool get hasDc => connectors.any(_dcTypes.contains);
@@ -88,17 +165,26 @@ class Station {
   String? get powerLabel {
     final double? k = kwMax;
     if (k == null || k <= 0) return null;
-    return k == k.roundToDouble() ? '${k.round()} kW' : '${k.toStringAsFixed(1)} kW';
+    return k == k.roundToDouble()
+        ? '${k.round()} kW'
+        : '${k.toStringAsFixed(1)} kW';
   }
 
   String get connectorsLabel => connectors.join(', ');
 
   static List<String> _strings(Object? v) {
     if (v is List) {
-      return v.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+      return v
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
     }
     if (v is String) {
-      return v.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+      return v
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
     }
     return const [];
   }

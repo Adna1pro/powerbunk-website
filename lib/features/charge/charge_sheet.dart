@@ -39,7 +39,30 @@ class ChargeSheet extends StatelessWidget {
     this.filtered = false,
     this.stopIds,
     this.onToggleStop,
+    this.detail,
+    this.placeTitle,
+    this.placeSummary,
+    this.onStart,
+    this.placeTab = 0,
+    this.onPlaceTab,
+    this.nearCount = 0,
+    this.wayCount = 0,
   });
+
+  /// The picked charger's details, shown at the top of the drawer
+  /// (no floating card over the map).
+  final Widget? detail;
+
+  /// Place mode (a searched place / trip): "Guindy", "32 min · 12 km".
+  final String? placeTitle;
+  final String? placeSummary;
+  final VoidCallback? onStart;
+
+  /// 0 = chargers near the place, 1 = chargers on the way.
+  final int placeTab;
+  final ValueChanged<int>? onPlaceTab;
+  final int nearCount;
+  final int wayCount;
 
   /// Route mode: [items] are the chargers along the route, and each row
   /// can be added as a stop.
@@ -83,16 +106,51 @@ class ChargeSheet extends StatelessWidget {
       const SizedBox(height: 14),
     ];
 
-    children.add(
-      SheetModeChips(
-        showSaved: showSaved,
-        savedCount: savedCount,
-        onChanged: onModeChanged,
-      ),
-    );
-    children.add(const SizedBox(height: 14));
+    if (detail != null) {
+      children.addAll([
+        detail!,
+        const SizedBox(height: 14),
+        const Divider(height: 1, color: PbColors.line),
+        const SizedBox(height: 14),
+      ]);
+    }
 
-    if (showSaved) {
+    final String? place = placeTitle;
+    if (place != null) {
+      children.add(
+        _PlaceHeader(title: place, summary: placeSummary, onStart: onStart),
+      );
+      children.add(const SizedBox(height: 12));
+      children.add(
+        Row(
+          children: [
+            _Tab(
+              label: 'Near ${place.length > 16 ? 'there' : place} · $nearCount',
+              on: placeTab == 0,
+              onTap: () => onPlaceTab?.call(0),
+            ),
+            const SizedBox(width: 8),
+            _Tab(
+              label: 'On the way · $wayCount',
+              on: placeTab == 1,
+              onTap: () => onPlaceTab?.call(1),
+            ),
+          ],
+        ),
+      );
+      children.add(const SizedBox(height: 10));
+    } else {
+      children.add(
+        SheetModeChips(
+          showSaved: showSaved,
+          savedCount: savedCount,
+          onChanged: onModeChanged,
+        ),
+      );
+      children.add(const SizedBox(height: 14));
+    }
+
+    if (showSaved && place == null) {
       children.addAll(savedRows);
     } else if (!hasOrigin || (stationsLoading && items.isEmpty)) {
       children.add(
@@ -137,45 +195,51 @@ class ChargeSheet extends StatelessWidget {
         ),
       ]);
     } else {
-      children.add(
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Text(
-                _route ? 'Along the route' : 'Chargers nearby',
-                style: const TextStyle(
-                  fontFamily: PbText.family,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: PbColors.indigo,
+      if (place == null) {
+        children.add(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  _route ? 'Along the route' : 'Chargers nearby',
+                  style: const TextStyle(
+                    fontFamily: PbText.family,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    color: PbColors.indigo,
+                  ),
                 ),
               ),
-            ),
-            if (stationsLoading)
-              const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: PbColors.blue,
+              if (stationsLoading)
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: PbColors.blue,
+                  ),
+                )
+              else
+                Text(
+                  stationCount > listLimit
+                      ? 'Nearest $listLimit in view'
+                      : '${items.length} in view',
+                  style: PbText.bodySmall,
                 ),
-              )
-            else
-              Text(
-                stationCount > listLimit
-                    ? 'Nearest $listLimit in view'
-                    : '${items.length} in view',
-                style: PbText.bodySmall,
-              ),
-          ],
-        ),
-      );
+            ],
+          ),
+        );
+      }
       if (_route) {
-        children.add(const Text('Within 2 km of the route, in driving order',
-            style: PbText.bodySmall));
-      } else if (!originIsMe) {
+        children.add(
+          const Text(
+            'Within 2 km of the route, in driving order',
+            style: PbText.bodySmall,
+          ),
+        );
+      } else if (!originIsMe && place == null) {
         children.add(
           const Text('From the map centre', style: PbText.bodySmall),
         );
@@ -247,8 +311,8 @@ class ChargeSheet extends StatelessWidget {
                 tag: s.isPowerbunk
                     ? const ChargeTag('Powerbunk', strong: true)
                     : isUnverifiedStation(s) && specs.isNotEmpty
-                        ? const ChargeTag('Unverified')
-                        : null,
+                    ? const ChargeTag('Unverified')
+                    : null,
                 trailing: _route
                     ? ChargeStopButton(
                         on: stopIds?.contains(s.id) ?? false,
@@ -294,6 +358,126 @@ class ChargeSheet extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(24, 10, 24, 24),
         children: children,
+      ),
+    );
+  }
+}
+
+/// Place mode header: the place, drive time, and Start.
+class _PlaceHeader extends StatelessWidget {
+  const _PlaceHeader({required this.title, this.summary, this.onStart});
+
+  final String title;
+  final String? summary;
+  final VoidCallback? onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: PbText.family,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                  color: PbColors.ink,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                summary ?? 'Finding the best route…',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: PbText.bodySmall.copyWith(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: summary == null ? PbColors.muted : PbColors.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (onStart != null) ...[
+          const SizedBox(width: 10),
+          Material(
+            color: PbColors.ink,
+            shape: const StadiumBorder(),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: onStart,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      LucideIcons.navigation,
+                      size: 16,
+                      color: PbColors.white,
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      'Start',
+                      style: TextStyle(
+                        fontFamily: PbText.family,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: PbColors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Tab extends StatelessWidget {
+  const _Tab({required this.label, required this.on, required this.onTap});
+
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: on,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: PbMotion.quick,
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? PbColors.ink : PbColors.backdrop,
+            borderRadius: BorderRadius.circular(PbRadii.chip),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: PbText.family,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: on ? PbColors.white : PbColors.ink,
+            ),
+          ),
+        ),
       ),
     );
   }

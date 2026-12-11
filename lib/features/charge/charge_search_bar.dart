@@ -16,6 +16,7 @@ class ChargeSearchBar extends StatelessWidget {
     required this.data,
     required this.listening,
     required this.onChanged,
+    this.onSubmitted,
     required this.onVoice,
     required this.onClear,
     required this.onLogoTap,
@@ -28,6 +29,9 @@ class ChargeSearchBar extends StatelessWidget {
   final HomeData data;
   final bool listening;
   final ValueChanged<String> onChanged;
+
+  /// Enter on the keyboard.
+  final ValueChanged<String>? onSubmitted;
   final VoidCallback onVoice;
   final VoidCallback onClear;
 
@@ -64,6 +68,7 @@ class ChargeSearchBar extends StatelessWidget {
               controller: controller,
               focusNode: focusNode,
               onChanged: onChanged,
+              onSubmitted: onSubmitted,
               textInputAction: TextInputAction.search,
               cursorColor: PbColors.blue,
               style: const TextStyle(

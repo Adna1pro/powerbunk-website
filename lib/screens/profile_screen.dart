@@ -17,6 +17,7 @@ import 'package:powerbunkhost/services/auth_service.dart';
 import 'package:powerbunkhost/screens/phone_login_page.dart';
 import 'package:powerbunkhost/screens/vehicles_screen.dart';
 import 'package:powerbunkhost/screens/request_screens.dart';
+import 'package:powerbunkhost/screens/green_impact_screen.dart';
 import 'package:provider/provider.dart';
 
 /// Every account now has a Google or email login, so a host can log out and
@@ -514,6 +515,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         detail: 'Sent to Powerbunk hosts',
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const MyRequestsScreen()),
+        ),
+      ),
+      const SizedBox(height: 12),
+      _RowButton(
+        icon: LucideIcons.leaf,
+        iconColor: kLeafGreen,
+        label: 'Green impact',
+        detail: 'Money and CO₂ saved vs petrol',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const GreenImpactScreen()),
         ),
       ),
       const SizedBox(height: 28),
@@ -1028,9 +1039,11 @@ class _RowButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.detail,
+    this.iconColor = PbColors.ink,
   });
 
   final IconData icon;
+  final Color iconColor;
   final String label;
   final String? detail;
   final VoidCallback onTap;
@@ -1052,7 +1065,7 @@ class _RowButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             child: Row(
               children: [
-                Icon(icon, size: 20, color: PbColors.ink),
+                Icon(icon, size: 20, color: iconColor),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

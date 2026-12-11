@@ -1,4 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:powerbunkhost/models/ev_catalog.dart';
+
+export 'package:powerbunkhost/models/ev_catalog.dart';
 
 /// Plug names, spelled exactly like Station.connectors so they can be
 /// matched against the charger data.
@@ -90,76 +93,73 @@ class Vehicle {
 }
 
 /// One model in the catalog.
+/// One model in the catalog, with what drivers and the map need to know.
+/// Specs are model-wide: [batteries] lists every pack sold, the rest are
+/// the best figure across versions. Null = not published by our sources.
 class EvModel {
-  const EvModel(this.type, this.brand, this.model, this.plugs);
+  const EvModel(
+    this.type,
+    this.brand,
+    this.model,
+    this.plugs, {
+    this.batteries = const [],
+    this.rangeKm,
+    this.topKmh,
+    this.year,
+    this.priceFrom,
+    this.acKw,
+    this.dcKw,
+    this.discontinued = false,
+  });
 
   final VehicleType type;
   final String brand;
   final String model;
   final List<String> plugs;
 
+  /// kWh of each battery option, smallest first.
+  final List<double> batteries;
+
+  /// Claimed range of the biggest pack, km.
+  final int? rangeKm;
+  final int? topKmh;
+
+  /// Year the current version went on sale in India.
+  final int? year;
+
+  /// Lowest ex-showroom price, ₹.
+  final int? priceFrom;
+
+  /// Fastest AC (home / wall box) and DC (fast) charging, kW.
+  final double? acKw;
+  final double? dcKw;
+  final bool discontinued;
+
   String get name => '$brand $model';
+
+  static String _n(double v) =>
+      v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+
+  /// "30 / 45 kWh"; '' when unknown.
+  String get batteryLabel =>
+      batteries.isEmpty ? '' : '${batteries.map(_n).join(' / ')} kWh';
+
+  /// "45 kWh · 489 km · DC 60 kW", for lists.
+  String get specLine => [
+    if (batteries.isNotEmpty) batteryLabel,
+    if (rangeKm != null) '$rangeKm km',
+    if (dcKw != null) 'DC ${_n(dcKw!)} kW',
+  ].join(' · ');
 }
 
-const List<String> _car = [kCcs2, kType2];
-const List<String> _acCar = [kType2];
-const List<String> _bike = [kThreePin];
-const List<String> _ather = [kLeccs, kThreePin];
-
-/// EVs sold in India. Add a line here to add a model; brands and the
-/// type → brand → model lists are worked out from it.
-const List<EvModel> kEvCatalog = [
-  // Cars
-  EvModel(VehicleType.car, 'Tata', 'Nexon EV', _car),
-  EvModel(VehicleType.car, 'Tata', 'Punch EV', _car),
-  EvModel(VehicleType.car, 'Tata', 'Tiago EV', _car),
-  EvModel(VehicleType.car, 'Tata', 'Tigor EV', _car),
-  EvModel(VehicleType.car, 'Tata', 'Curvv EV', _car),
-  EvModel(VehicleType.car, 'Tata', 'Harrier EV', _car),
-  EvModel(VehicleType.car, 'MG', 'Windsor EV', _car),
-  EvModel(VehicleType.car, 'MG', 'ZS EV', _car),
-  EvModel(VehicleType.car, 'MG', 'Comet EV', _acCar),
-  EvModel(VehicleType.car, 'Mahindra', 'XUV400', _car),
-  EvModel(VehicleType.car, 'Mahindra', 'BE 6', _car),
-  EvModel(VehicleType.car, 'Mahindra', 'XEV 9e', _car),
-  EvModel(VehicleType.car, 'Hyundai', 'Creta Electric', _car),
-  EvModel(VehicleType.car, 'Hyundai', 'Ioniq 5', _car),
-  EvModel(VehicleType.car, 'Hyundai', 'Kona Electric', _car),
-  EvModel(VehicleType.car, 'Maruti Suzuki', 'e Vitara', _car),
-  EvModel(VehicleType.car, 'BYD', 'Atto 3', _car),
-  EvModel(VehicleType.car, 'BYD', 'Seal', _car),
-  EvModel(VehicleType.car, 'BYD', 'eMAX 7', _car),
-  EvModel(VehicleType.car, 'Kia', 'EV6', _car),
-  EvModel(VehicleType.car, 'Kia', 'EV9', _car),
-  EvModel(VehicleType.car, 'Citroen', 'eC3', _car),
-  EvModel(VehicleType.car, 'Tesla', 'Model Y', _car),
-  EvModel(VehicleType.car, 'BMW', 'iX1', _car),
-  EvModel(VehicleType.car, 'BMW', 'i4', _car),
-  EvModel(VehicleType.car, 'BMW', 'iX', _car),
-  EvModel(VehicleType.car, 'Mercedes-Benz', 'EQA', _car),
-  EvModel(VehicleType.car, 'Mercedes-Benz', 'EQB', _car),
-  EvModel(VehicleType.car, 'Mercedes-Benz', 'EQS', _car),
-  EvModel(VehicleType.car, 'Volvo', 'EX40', _car),
-  EvModel(VehicleType.car, 'Volvo', 'EC40', _car),
-  // 2-wheelers
-  EvModel(VehicleType.twoWheeler, 'Ather', '450X', _ather),
-  EvModel(VehicleType.twoWheeler, 'Ather', '450 Apex', _ather),
-  EvModel(VehicleType.twoWheeler, 'Ather', 'Rizta', _ather),
-  EvModel(VehicleType.twoWheeler, 'Ola', 'S1 Pro', _bike),
-  EvModel(VehicleType.twoWheeler, 'Ola', 'S1 Air', _bike),
-  EvModel(VehicleType.twoWheeler, 'Ola', 'S1 X', _bike),
-  EvModel(VehicleType.twoWheeler, 'TVS', 'iQube', _bike),
-  EvModel(VehicleType.twoWheeler, 'Bajaj', 'Chetak', _bike),
-  EvModel(VehicleType.twoWheeler, 'Hero', 'Vida V1', _bike),
-  EvModel(VehicleType.twoWheeler, 'Honda', 'Activa e', _bike),
-  EvModel(VehicleType.twoWheeler, 'Revolt', 'RV400', _bike),
-  EvModel(VehicleType.twoWheeler, 'Ultraviolette', 'F77', [kCcs2, kThreePin]),
-  // 3-wheelers
-  EvModel(VehicleType.threeWheeler, 'Mahindra', 'Treo', _bike),
-  EvModel(VehicleType.threeWheeler, 'Piaggio', 'Ape E-City', _bike),
-  EvModel(VehicleType.threeWheeler, 'Bajaj', 'RE E-TEC', _bike),
-  EvModel(VehicleType.threeWheeler, 'Euler', 'HiLoad EV', [kCcs2, kType2]),
-];
+/// The catalog entry for a saved vehicle (null for one typed in by hand).
+EvModel? findModel(String brand, String model) {
+  final String b = brand.toLowerCase(), m = model.toLowerCase();
+  for (final EvModel e in kEvCatalog) {
+    if (e.brand.toLowerCase() == b && e.model.toLowerCase() == m) return e;
+  }
+  return null;
+}
 
 List<String> brandsOf(VehicleType t) {
   final List<String> out = [];

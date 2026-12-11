@@ -391,9 +391,21 @@ class RequestStatusScreen extends StatelessWidget {
                                 Expanded(
                                   child: _Outline(
                                     icon: LucideIcons.phone,
-                                    label: 'Call host',
+                                    label: 'Call',
                                     onTap: () =>
                                         _launch(context, 'tel:${r.hostPhone}'),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _Outline(
+                                    icon: LucideIcons.messageCircle,
+                                    label: 'WhatsApp',
+                                    onTap: () => _launch(
+                                      context,
+                                      'https://wa.me/${r.hostPhone!.replaceAll(RegExp(r'[^0-9]'), '')}'
+                                      '?text=${Uri.encodeComponent('Hi, this is about my Powerbunk charging request at ${r.chargerName}.')}',
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 10),

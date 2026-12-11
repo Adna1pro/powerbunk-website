@@ -236,7 +236,11 @@ class ChargeRowCard extends StatelessWidget {
         child: AnimatedContainer(
           duration: PbMotion.card,
           padding: EdgeInsets.fromLTRB(
-              12, 12, onOpen != null || trailing != null ? 4 : 12, 12),
+            12,
+            12,
+            onOpen != null || trailing != null ? 4 : 12,
+            12,
+          ),
           decoration: BoxDecoration(
             color: selected ? PbColors.backdrop : PbColors.white,
             borderRadius: BorderRadius.circular(16),
@@ -292,10 +296,7 @@ class ChargeRowCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (trailing != null) ...[
-                const SizedBox(width: 10),
-                trailing!,
-              ],
+              if (trailing != null) ...[const SizedBox(width: 10), trailing!],
               if (onOpen != null)
                 Semantics(
                   button: true,
@@ -349,8 +350,11 @@ class ChargeStopButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(on ? LucideIcons.check : LucideIcons.plus,
-                  size: 15, color: on ? PbColors.white : PbColors.ink),
+              Icon(
+                on ? LucideIcons.check : LucideIcons.plus,
+                size: 15,
+                color: on ? PbColors.white : PbColors.ink,
+              ),
               const SizedBox(width: 4),
               Text(
                 'Stop',
@@ -508,12 +512,14 @@ class ChargeProfileButton extends StatelessWidget {
   }
 }
 
-
 /// Slim bar under the filters while the driver has a request going:
 /// "● Waiting for host · Phoenix bay ›". Tap for the full status.
 class ChargeRequestBanner extends StatelessWidget {
-  const ChargeRequestBanner(
-      {super.key, required this.request, required this.onTap});
+  const ChargeRequestBanner({
+    super.key,
+    required this.request,
+    required this.onTap,
+  });
 
   final ChargeRequest request;
   final VoidCallback onTap;
@@ -544,8 +550,11 @@ class ChargeRequestBanner extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(ok ? LucideIcons.circleCheck : LucideIcons.clock,
-                  size: 16, color: ok ? PbColors.white : PbColors.ink),
+              Icon(
+                ok ? LucideIcons.circleCheck : LucideIcons.clock,
+                size: 16,
+                color: ok ? PbColors.white : PbColors.ink,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -560,8 +569,11 @@ class ChargeRequestBanner extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(LucideIcons.chevronRight,
-                  size: 16, color: ok ? PbColors.white : PbColors.ink),
+              Icon(
+                LucideIcons.chevronRight,
+                size: 16,
+                color: ok ? PbColors.white : PbColors.ink,
+              ),
             ],
           ),
         ),

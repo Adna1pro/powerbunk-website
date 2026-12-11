@@ -19,7 +19,15 @@ class StationCard extends StatelessWidget {
     required this.onShare,
     required this.onReport,
     this.onRequest,
+    this.onAddStop,
+    this.embedded = false,
   });
+
+  /// Trip mode: add this charger as a stop on the route.
+  final VoidCallback? onAddStop;
+
+  /// Drawn inside the bottom drawer: no card, no shadow.
+  final bool embedded;
 
   /// Powerbunk chargers: ask the host to charge (the main action).
   final VoidCallback? onRequest;
@@ -47,19 +55,23 @@ class StationCard extends StatelessWidget {
 
     // Google Maps order: who and where, then the actions, then the specs.
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 12),
-      decoration: BoxDecoration(
-        color: PbColors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x3314101F),
-            blurRadius: 20,
-            offset: Offset(0, 8),
-            spreadRadius: -4,
-          ),
-        ],
-      ),
+      padding: embedded
+          ? EdgeInsets.zero
+          : const EdgeInsets.fromLTRB(16, 14, 8, 12),
+      decoration: embedded
+          ? null
+          : BoxDecoration(
+              color: PbColors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x3314101F),
+                  blurRadius: 20,
+                  offset: Offset(0, 8),
+                  spreadRadius: -4,
+                ),
+              ],
+            ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,10 +142,19 @@ class StationCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                 ],
+                if (onAddStop != null) ...[
+                  _ActionPill(
+                    icon: LucideIcons.plus,
+                    text: 'Add stop',
+                    primary: onRequest == null,
+                    onTap: onAddStop!,
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 _ActionPill(
                   icon: LucideIcons.navigation,
                   text: 'Directions',
-                  primary: onRequest == null,
+                  primary: onRequest == null && onAddStop == null,
                   onTap: onDirections,
                 ),
                 const SizedBox(width: 8),
@@ -154,10 +175,7 @@ class StationCard extends StatelessWidget {
               ],
             ),
           ),
-          if (s.isPowerbunk ||
-              s.powerLabel != null ||
-              s.connectors.isNotEmpty ||
-              s.ports > 0) ...[
+          ...[
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.only(right: 8),
@@ -168,7 +186,12 @@ class StationCard extends StatelessWidget {
                   if (s.liveStatus != null)
                     _Chip(icon: LucideIcons.circleDot, text: s.liveStatus!),
                   if (s.price != null)
-                    _Chip(icon: LucideIcons.indianRupee, text: '${s.price}/kWh'),
+                    _Chip(icon: LucideIcons.indianRupee, text: '${s.price}/kWh')
+                  else if (!s.isPowerbunk)
+                    const _Chip(
+                        icon: LucideIcons.indianRupee, text: 'Price not listed'),
+                  if (s.hours?.label(DateTime.now()) case final String h)
+                    _Chip(icon: LucideIcons.clock, text: h),
                   if (s.powerLabel != null)
                     _Chip(icon: LucideIcons.zap, text: s.powerLabel!),
                   if (s.connectors.isNotEmpty)

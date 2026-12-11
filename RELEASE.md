@@ -40,6 +40,33 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
      add `com.powerbunk.app` with both SHA-1s.
    - In `env.json`, set `ANDROID_SHA1` to the SHA-1 of the build you run.
 
+6. **Google Cloud → APIs enabled on the Maps key:** Maps SDK for Android,
+   Places API (New), Routes API, Geocoding API. The app uses:
+   - Places Autocomplete + Text Search: smart search ("chargers near Adyar").
+   - Places Text Search with EV data: Google's charging stations and live
+     "2 of 4 free" where Google has it. Billed as *Text Search Enterprise +
+     Atmosphere*; each area is asked at most once per 30 min. Turn it off
+     with `--dart-define=GOOGLE_EV=false`.
+   - Routes (traffic-aware, up to 3 stops): drive and arrival times.
+   - Geocoding: long-press on the map drops a pin with its address, and
+     backs up Text Search.
+   Set a budget alert in Google Cloud → Billing.
+7. **Real SMS codes** (when ready): Firebase console → Authentication →
+   Phone ON; add the SHA-256 fingerprints next to the SHA-1s; then build with
+   `--dart-define=REAL_OTP=true`. Without the flag the demo code 123456 works.
+
+## 1b. After this update (filters, Green impact, icon)
+
+1. Publish the new Firestore rules (adds `users/{uid}/sessions` for logged
+   charges): `firebase deploy --only firestore:rules`, or paste
+   `firestore.rules` into Console → Firestore (database `powerbunk`) →
+   Rules → Publish.
+2. Regenerate the launcher icons from `assets/brand`:
+   `dart run flutter_launcher_icons` (and `dart run flutter_native_splash:create`
+   so the Android 12 splash uses the new logo size).
+3. Petrol price for Green impact lives in `lib/models/charge_session.dart`
+   (`ImpactRates.petrolPerLitre`). Update it when fuel prices change.
+
 ## 2. Each release
 
 1. Bump `version:` in pubspec.yaml (e.g. `1.0.0+1` → `1.0.1+2`; the number
@@ -74,7 +101,13 @@ Hosting needs the team's approval, done in the Firebase console:
 
 ## Known limits (v1)
 
-- OTP is a demo (code 123456). Real SMS before a public launch.
-- Requests reach the host only while the host's app is open (no push yet).
+- OTP is a demo (code 123456) unless built with REAL_OTP=true.
+- Requests reach the host only while the host's app is open (push needs
+  Cloud Functions, i.e. the Blaze plan).
+- Charger photos are not uploaded yet (Storage also needs Blaze).
 - Payments are off: drivers pay hosts at the charger.
 - iOS is not configured yet.
+- Filters: "Located at" (mall, hotel…) is read from names and addresses;
+  ratings and "open now" come from Google, live "free now" only where
+  Google or a Powerbunk host shares it. Chargers without that data drop out
+  while those filters are on.

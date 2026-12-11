@@ -110,10 +110,29 @@ class OcmService {
               : op,
           source: 'ocm',
           otherNames: const [],
+          access: accessOf(
+            ((row['UsageType'] as Map?)?['Title'] as String?) ?? '',
+          ),
         ),
       );
     }
     return out;
+  }
+
+  /// Open Charge Map usage type → 'public', 'restricted', 'private'.
+  /// "Public - Membership Required" counts as restricted.
+  static String? accessOf(String title) {
+    final String t = title.toLowerCase();
+    if (t.isEmpty || t.contains('unknown')) return null;
+    if (t.contains('private') && !t.contains('visitors')) return 'private';
+    if (t.contains('membership') ||
+        t.contains('notice') ||
+        t.contains('restricted') ||
+        t.contains('visitors')) {
+      return 'restricted';
+    }
+    if (t.contains('public')) return 'public';
+    return null;
   }
 
   /// Open Charge Map connection titles → the plug names the app uses.

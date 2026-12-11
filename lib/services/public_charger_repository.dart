@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:powerbunkhost/models/charger.dart';
+import 'package:powerbunkhost/models/open_hours.dart';
 import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/services/firestore_db.dart';
 
@@ -53,6 +54,7 @@ class PublicChargerRepository {
       hostUid: m['hostUid'] as String?,
       accepting: m['accepting'] == true,
       busy: m['busy'] == true,
+      hours: OpenHours.fromMap(m['hours']),
     );
   }
 
@@ -82,6 +84,7 @@ class PublicChargerRepository {
         'price': c.price,
         'accepting': accepting,
         'busy': busyIds.contains(c.id),
+        'hours': c.hours?.toMap(),
       };
       final String sig = live ? data.toString() : 'off';
       if (_sent[c.id] == sig) continue;
