@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/features/charge/charge_models.dart';
+import 'package:powerbunkhost/models/saved_charger.dart';
 
 /// The list under the search bar: recent searches, or matching chargers
 /// and places. It only draws things. The Charge tab decides what to pass in.
@@ -17,7 +18,13 @@ class ChargeSearchDropdown extends StatelessWidget {
     required this.onRemoveRecent,
     required this.onUseRecent,
     required this.onPickHit,
+    this.saved = const [],
+    this.onPickSaved,
   });
+
+  /// Saved stations, shown first when nothing is typed (like Google Maps).
+  final List<SavedCharger> saved;
+  final ValueChanged<SavedCharger>? onPickSaved;
 
   /// True while the search box has focus or voice is listening.
   final bool active;
@@ -43,66 +50,105 @@ class ChargeSearchDropdown extends StatelessWidget {
     final List<Widget> rows = [];
 
     if (query.isEmpty) {
-      if (recents.isEmpty) return const SizedBox.shrink();
-      rows.add(Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 6, 2),
-        child: Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Recent searches',
-                style: TextStyle(
-                  fontFamily: PbText.family,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: PbColors.muted,
-                ),
+      if (recents.isEmpty && saved.isEmpty) return const SizedBox.shrink();
+      if (saved.isNotEmpty) {
+        rows.add(
+          const Padding(
+            padding: EdgeInsets.fromLTRB(14, 14, 6, 6),
+            child: Text(
+              'Saved',
+              style: TextStyle(
+                fontFamily: PbText.family,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: PbColors.muted,
               ),
-            ),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onClearRecents,
-              child: const Padding(
-                padding: EdgeInsets.all(8),
-                child: Text('Clear', style: PbText.link),
-              ),
-            ),
-          ],
-        ),
-      ));
-      for (final String r in recents) {
-        rows.add(_DropdownRow(
-          icon: LucideIcons.history,
-          iconColor: PbColors.muted,
-          title: r,
-          onTap: () => onUseRecent(r),
-          trailing: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onRemoveRecent(r),
-            child: const Padding(
-              padding: EdgeInsets.all(6),
-              child: Icon(LucideIcons.x, size: 16, color: PbColors.muted),
             ),
           ),
-        ));
+        );
+        for (final SavedCharger s in saved.take(3)) {
+          rows.add(
+            _DropdownRow(
+              icon: LucideIcons.bookmark,
+              iconColor: PbColors.ink,
+              title: s.name,
+              subtitle: s.address,
+              onTap: () => onPickSaved?.call(s),
+            ),
+          );
+        }
+      }
+      if (recents.isNotEmpty) {
+        rows.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 6, 2),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Recent searches',
+                    style: TextStyle(
+                      fontFamily: PbText.family,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: PbColors.muted,
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onClearRecents,
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text('Clear', style: PbText.link),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      for (final String r in recents) {
+        rows.add(
+          _DropdownRow(
+            icon: LucideIcons.history,
+            iconColor: PbColors.muted,
+            title: r,
+            onTap: () => onUseRecent(r),
+            trailing: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onRemoveRecent(r),
+              child: const Padding(
+                padding: EdgeInsets.all(6),
+                child: Icon(LucideIcons.x, size: 16, color: PbColors.muted),
+              ),
+            ),
+          ),
+        );
       }
     } else if (hits.isEmpty) {
       if (query.length < 3 || searching) return const SizedBox.shrink();
-      rows.add(const Padding(
-        padding: EdgeInsets.all(16),
-        child: Text('No places found. Try another name.',
-            style: PbText.bodySmall),
-      ));
+      rows.add(
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text(
+            'No places found. Try another name.',
+            style: PbText.bodySmall,
+          ),
+        ),
+      );
     } else {
       for (final SearchHit h in hits) {
         final bool mine = h.charger != null;
-        rows.add(_DropdownRow(
-          icon: mine ? LucideIcons.zap : LucideIcons.mapPin,
-          iconColor: mine ? PbColors.yellow : PbColors.blue,
-          title: h.title,
-          subtitle: h.subtitle,
-          onTap: () => onPickHit(h),
-        ));
+        rows.add(
+          _DropdownRow(
+            icon: mine ? LucideIcons.zap : LucideIcons.mapPin,
+            iconColor: mine ? PbColors.yellow : PbColors.blue,
+            title: h.title,
+            subtitle: h.subtitle,
+            onTap: () => onPickHit(h),
+          ),
+        );
       }
     }
 

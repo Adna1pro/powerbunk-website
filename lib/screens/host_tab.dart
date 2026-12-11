@@ -23,7 +23,11 @@ class HostTab extends StatefulWidget {
     required this.onDetails,
     required this.onBell,
     required this.onProfile,
+    this.onMap,
   });
+
+  /// Back to the map (there is no bottom bar).
+  final VoidCallback? onMap;
 
   final HomeData data;
   final VoidCallback onAdd;
@@ -133,7 +137,19 @@ class _HostTabState extends State<HostTab> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const PbWordmark(height: 38, color: PbColors.ink),
+            Row(
+              children: [
+                if (widget.onMap != null) ...[
+                  PbIconButton(
+                    icon: LucideIcons.map,
+                    label: 'Back to map',
+                    onTap: widget.onMap,
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                const PbWordmark(height: 38, color: PbColors.ink),
+              ],
+            ),
             Row(
               children: [
                 PbBadged(

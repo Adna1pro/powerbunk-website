@@ -18,7 +18,6 @@ import 'package:powerbunkhost/widgets/saved_widgets.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:powerbunkhost/services/routes_service.dart';
 import 'package:powerbunkhost/services/search_history.dart';
-import 'package:powerbunkhost/widgets/about_sheet.dart';
 import 'package:powerbunkhost/widgets/compass_icon.dart';
 import 'package:powerbunkhost/widgets/map_controls.dart';
 import 'package:powerbunkhost/widgets/me_marker.dart';
@@ -1368,6 +1367,13 @@ class _ChargeTabState extends State<ChargeTab> {
       },
       onUseRecent: _useRecent,
       onPickHit: _pickHit,
+      saved: _saved.values.toList()
+        ..sort((a, b) => (b.savedAt ?? DateTime.now())
+            .compareTo(a.savedAt ?? DateTime.now())),
+      onPickSaved: (s) {
+        _closeSearch();
+        _openSaved(s);
+      },
     );
   }
 

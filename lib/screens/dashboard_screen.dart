@@ -21,7 +21,7 @@ import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/charger_edit_sheet.dart';
 import 'package:powerbunkhost/widgets/notifications_sheet.dart';
-import 'package:powerbunkhost/widgets/pb_nav_bar.dart';
+import 'package:powerbunkhost/screens/phone_login_page.dart';
 import 'package:provider/provider.dart';
 import 'package:powerbunkhost/services/support_launcher.dart';
 
@@ -83,7 +83,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.dispose();
   }
 
-  void _add() => context.read<OnboardingState>().startAddCharger();
+  /// Listing a charger needs a verified phone number (asked only now).
+  Future<void> _add() async {
+    final bool ok = await requirePhone(
+      context,
+      reason: 'To host a charger, verify your mobile number. '
+          'Drivers and our team use it to reach you.',
+    );
+    if (ok && mounted) context.read<OnboardingState>().startAddCharger();
+  }
+
+  void _toMap() => context.read<OnboardingState>().setTab(HomeTab.charge);
   void _checkStages(List<Charger> list) {
     for (final c in list) {
       final String id = '${c.id}|${c.stage.name}';
@@ -275,13 +285,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final HomeTab tab =
         context.select<OnboardingState, HomeTab>((s) => s.tab);
 
-    return Scaffold(
+    // No bottom bar: the map is home. Host opens from Profile (or as the
+    // start screen, if chosen there); Android back on Host returns to the map.
+    return PopScope(
+      canPop: tab != HomeTab.host,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _toMap();
+      },
+      child: Scaffold(
       backgroundColor: PbColors.cream,
-      bottomNavigationBar: PbNavBar(
-        index: tab.index,
-        onChanged: (i) =>
-            context.read<OnboardingState>().setTab(HomeTab.values[i]),
-      ),
       body: StreamBuilder<AppUser?>(
         stream: _user,
         builder: (context, userSnap) {
@@ -323,6 +335,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         onShowOnMap: _showOnMap,
                         onBell: _openNotifications,
                         onProfile: _openProfile,
+                        onMap: _toMap,
                       ),
                       ChargeTab(
                         data: data,
@@ -340,6 +353,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           );
         },
       ),
+    ),
     );
   }
 }
