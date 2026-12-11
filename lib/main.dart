@@ -16,6 +16,9 @@ import 'package:powerbunkhost/services/otp_service.dart';
 import 'package:powerbunkhost/services/station_repository.dart';
 import 'package:powerbunkhost/services/user_repository.dart';
 import 'package:powerbunkhost/services/vehicle_repository.dart';
+import 'package:powerbunkhost/services/ocm_service.dart';
+import 'package:powerbunkhost/services/public_charger_repository.dart';
+import 'package:powerbunkhost/services/request_repository.dart';
 import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/auth_gate.dart';
 import 'package:provider/provider.dart';
@@ -60,6 +63,10 @@ class PowerbunkHostApp extends StatelessWidget {
         ),
         Provider<SavedRepository>(create: (_) => SavedRepository()),
         Provider<VehicleRepository>(create: (_) => VehicleRepository()),
+        Provider<RequestRepository>(create: (_) => RequestRepository()),
+        Provider<PublicChargerRepository>(
+            create: (_) => PublicChargerRepository()),
+        Provider<OcmService>(create: (_) => OcmService()),
         Provider<ReportRepository>(create: (_) => ReportRepository()),
         Provider<HostRegistrationService>(
           create: (_) => MockHostRegistrationService(),

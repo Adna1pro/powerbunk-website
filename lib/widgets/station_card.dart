@@ -18,7 +18,11 @@ class StationCard extends StatelessWidget {
     required this.onSave,
     required this.onShare,
     required this.onReport,
+    this.onRequest,
   });
+
+  /// Powerbunk chargers: ask the host to charge (the main action).
+  final VoidCallback? onRequest;
 
   final Station station;
   final String distance;
@@ -117,10 +121,19 @@ class StationCard extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.only(right: 8),
               children: [
+                if (onRequest != null) ...[
+                  _ActionPill(
+                    icon: LucideIcons.zap,
+                    text: 'Request to charge',
+                    primary: true,
+                    onTap: onRequest!,
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 _ActionPill(
                   icon: LucideIcons.navigation,
                   text: 'Directions',
-                  primary: true,
+                  primary: onRequest == null,
                   onTap: onDirections,
                 ),
                 const SizedBox(width: 8),
@@ -141,7 +154,8 @@ class StationCard extends StatelessWidget {
               ],
             ),
           ),
-          if (s.powerLabel != null ||
+          if (s.isPowerbunk ||
+              s.powerLabel != null ||
               s.connectors.isNotEmpty ||
               s.ports > 0) ...[
             const SizedBox(height: 12),
@@ -151,11 +165,15 @@ class StationCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
+                  if (s.liveStatus != null)
+                    _Chip(icon: LucideIcons.circleDot, text: s.liveStatus!),
+                  if (s.price != null)
+                    _Chip(icon: LucideIcons.indianRupee, text: '${s.price}/kWh'),
                   if (s.powerLabel != null)
                     _Chip(icon: LucideIcons.zap, text: s.powerLabel!),
                   if (s.connectors.isNotEmpty)
                     _Chip(icon: LucideIcons.plug, text: s.connectorsLabel),
-                  if (s.ports > 0)
+                  if (s.ports > 0 && !s.isPowerbunk)
                     _Chip(
                       icon: LucideIcons.layoutGrid,
                       text: '${s.ports} ${s.ports == 1 ? 'port' : 'ports'}',

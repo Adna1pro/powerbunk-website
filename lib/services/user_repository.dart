@@ -160,6 +160,10 @@ class UserRepository {
       await batch.commit();
     }
   }
+  /// Host switch "Accepting requests".
+  Future<void> setAccepting(String uid, bool on) =>
+      _userRef(uid).set({'accepting': on}, SetOptions(merge: true));
+
   Future<void> deleteNotification(String uid, String id) =>
       _userRef(uid).collection('notifications').doc(id).delete();
 

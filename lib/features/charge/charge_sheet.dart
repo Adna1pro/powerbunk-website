@@ -37,7 +37,15 @@ class ChargeSheet extends StatelessWidget {
     required this.onPickStation,
     required this.onAdd,
     this.filtered = false,
+    this.stopIds,
+    this.onToggleStop,
   });
+
+  /// Route mode: [items] are the chargers along the route, and each row
+  /// can be added as a stop.
+  final Set<String>? stopIds;
+  final ValueChanged<StationHit>? onToggleStop;
+  bool get _route => onToggleStop != null;
 
   final ScrollController scrollController;
   final HomeData data;
@@ -133,10 +141,10 @@ class ChargeSheet extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Chargers nearby',
-                style: TextStyle(
+                _route ? 'Along the route' : 'Chargers nearby',
+                style: const TextStyle(
                   fontFamily: PbText.family,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -164,7 +172,10 @@ class ChargeSheet extends StatelessWidget {
           ],
         ),
       );
-      if (!originIsMe) {
+      if (_route) {
+        children.add(const Text('Within 2 km of the route, in driving order',
+            style: PbText.bodySmall));
+      } else if (!originIsMe) {
         children.add(
           const Text('From the map centre', style: PbText.bodySmall),
         );
@@ -221,17 +232,28 @@ class ChargeSheet extends StatelessWidget {
             final StationHit h = it.hit!;
             final Station s = h.station;
             final String specs = [
+              if (s.liveStatus != null) s.liveStatus!,
+              if (s.price != null) '₹${s.price}/kWh',
               if (s.powerLabel != null) s.powerLabel!,
               if (s.connectors.isNotEmpty) s.connectorsLabel,
-              if (s.ports > 0) '${s.ports} ${s.ports == 1 ? 'port' : 'ports'}',
+              if (s.ports > 0 && !s.isPowerbunk)
+                '${s.ports} ${s.ports == 1 ? 'port' : 'ports'}',
             ].join(' · ');
             children.add(
               ChargeRowCard(
                 name: s.name,
                 meta: specs.isEmpty ? 'Specs not listed' : specs,
                 distance: fmtKm(it.km),
-                tag: isUnverifiedStation(s) && specs.isNotEmpty
-                    ? const ChargeTag('Unverified')
+                tag: s.isPowerbunk
+                    ? const ChargeTag('Powerbunk', strong: true)
+                    : isUnverifiedStation(s) && specs.isNotEmpty
+                        ? const ChargeTag('Unverified')
+                        : null,
+                trailing: _route
+                    ? ChargeStopButton(
+                        on: stopIds?.contains(s.id) ?? false,
+                        onTap: () => onToggleStop!(h),
+                      )
                     : null,
                 selected: s.id == selectedId,
                 onTap: () => onPickStation(h),

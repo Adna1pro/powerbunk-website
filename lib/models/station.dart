@@ -17,6 +17,10 @@ class Station {
     required this.operator,
     required this.source,
     required this.otherNames,
+    this.price,
+    this.hostUid,
+    this.accepting = false,
+    this.busy = false,
   });
 
   final String id; // ocm_<id>, osm_<n|w|r><id> or manual_<id>
@@ -32,13 +36,33 @@ class Station {
   final double? kwMax;
   final String? operator;
 
-  /// 'ocm' (Open Charge Map), 'osm' (OpenStreetMap) or 'manual'
+  /// 'ocm' (Open Charge Map), 'osm' (OpenStreetMap), 'manual' or
+  /// 'powerbunk' (a host's charger listed on Powerbunk, id "pb_<chargerId>").
   final String source;
+
+  /// Powerbunk chargers only: price per kWh, owner, and live state.
+  final int? price;
+  final String? hostUid;
+  final bool accepting; // the host takes requests now
+  final bool busy; // a driver is charging there now
 
   /// Other names of the same place (when two rows were merged).
   final List<String> otherNames;
 
   bool get isOpenChargeMap => source == 'ocm';
+  bool get isPowerbunk => source == 'powerbunk';
+
+  /// The host's charger id (Powerbunk chargers only).
+  String get chargerId => id.startsWith('pb_') ? id.substring(3) : id;
+
+  /// "Available", "In use" or "Not taking requests" (Powerbunk only).
+  String? get liveStatus => !isPowerbunk
+      ? null
+      : busy
+          ? 'In use'
+          : accepting
+              ? 'Available'
+              : 'Not taking requests';
   bool get isOpenStreetMap => source == 'osm';
 
   static const Set<String> _dcTypes = {

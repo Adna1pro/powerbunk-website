@@ -14,6 +14,12 @@ import 'package:powerbunkhost/models/vehicle.dart';
 import 'package:powerbunkhost/services/report_repository.dart';
 import 'package:powerbunkhost/services/saved_repository.dart';
 import 'package:powerbunkhost/services/vehicle_repository.dart';
+import 'package:powerbunkhost/models/charge_request.dart';
+import 'package:powerbunkhost/screens/request_screens.dart';
+import 'package:powerbunkhost/services/ocm_service.dart';
+import 'package:powerbunkhost/services/public_charger_repository.dart';
+import 'package:powerbunkhost/services/request_repository.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:powerbunkhost/screens/add_vehicle_screen.dart';
 import 'package:powerbunkhost/screens/vehicles_screen.dart';
 import 'package:powerbunkhost/widgets/report_sheet.dart';
@@ -113,6 +119,12 @@ class _ChargeTabState extends State<ChargeTab> {
   late final StationIndex _index;
   late final SavedRepository _savedRepo;
   late final ReportRepository _reportRepo;
+  late final OcmService _ocm;
+  StreamSubscription<List<Station>>? _pubSub;
+  StreamSubscription<List<ChargeRequest>>? _myReqSub;
+
+  /// The driver's request that is still waiting or accepted (one at a time).
+  ChargeRequest? _openRequest;
   StreamSubscription<List<SavedCharger>>? _savedSub;
   Map<String, SavedCharger> _saved = const {};
   bool _showSaved = false;
@@ -138,6 +150,13 @@ class _ChargeTabState extends State<ChargeTab> {
   String? _routeTitle;
   bool _routeLoading = false;
   int _routeSeq = 0;
+  LatLng? _routeFrom;
+
+  /// Charging stops on the route, in order (max 3, like Google Maps).
+  List<StationHit> _stops = const [];
+  static const int _maxStops = 3;
+  Object? _alongKey;
+  List<NearItem> _alongCache = const [];
 
   // Public stations in the visible map area.
   List<StationHit> _stations = const [];
@@ -186,6 +205,28 @@ class _ChargeTabState extends State<ChargeTab> {
     _index.revision.addListener(_onIndexChanged);
     _savedRepo = context.read<SavedRepository>();
     _reportRepo = context.read<ReportRepository>();
+    _ocm = context.read<OcmService>();
+    final String? me = FirebaseAuth.instance.currentUser?.uid;
+    // Other hosts' live chargers join the map as "Powerbunk" stations.
+    _pubSub = context.read<PublicChargerRepository>().watch().listen(
+      (list) => _index.setPowerbunk(
+          [for (final Station x in list) if (x.hostUid != me) x]),
+      onError: (Object e) => debugPrint('[public] $e'),
+    );
+    _myReqSub = context.read<RequestRepository>().watchMine().listen(
+      (list) {
+        if (!mounted) return;
+        ChargeRequest? open;
+        for (final ChargeRequest r in list) {
+          if (r.isOpen) {
+            open = r;
+            break;
+          }
+        }
+        setState(() => _openRequest = open);
+      },
+      onError: (Object e) => debugPrint('[requests] $e'),
+    );
     _savedSub = _savedRepo.watch().listen(
           (list) {
         if (!mounted) return;
@@ -236,6 +277,8 @@ class _ChargeTabState extends State<ChargeTab> {
     _stopSensors();
     _savedSub?.cancel();
     _vehicleSub?.cancel();
+    _pubSub?.cancel();
+    _myReqSub?.cancel();
     _idleTimer?.cancel();
     _index.revision.removeListener(_onIndexChanged);
     _speech.cancel();
@@ -476,6 +519,20 @@ class _ChargeTabState extends State<ChargeTab> {
       _stationsError = false;
     });
     _rebuildClusters();
+    _fetchArea(b);
+  }
+
+  /// Areas outside the stations file (e.g. a search for "Pondicherry"):
+  /// ask Open Charge Map live. The index then refreshes the map by itself.
+  Future<void> _fetchArea(LatLngBounds b) async {
+    if (!_ocm.enabled || _cam.zoom < 9) return;
+    final double lat = (b.northeast.latitude + b.southwest.latitude) / 2;
+    final double lng = (b.northeast.longitude + b.southwest.longitude) / 2;
+    final double radius = Geolocator.distanceBetween(
+            lat, lng, b.northeast.latitude, b.northeast.longitude) /
+        1000;
+    final List<Station>? found = await _ocm.area(lat, lng, radius);
+    if (found != null && found.isNotEmpty) _index.addArea(found);
   }
 
   /// Groups close stations into bubbles when the map is zoomed far out.
@@ -756,25 +813,42 @@ class _ChargeTabState extends State<ChargeTab> {
       }
     }
     final LatLng from = _me!;
-    final int mine = ++_routeSeq;
     setState(() {
-      _routeLoading = true;
       _route = null;
+      _routeFrom = from;
       _routeTo = to;
       _routeTitle = title;
+      _stops = const [];
       _follow = FollowMode.free;
     });
+    await _drive(fit: true);
+  }
+
+  /// (Re)draws the route through the current stops.
+  Future<void> _drive({bool fit = false}) async {
+    final LatLng? from = _routeFrom, to = _routeTo;
+    if (from == null || to == null) return;
+    final int mine = ++_routeSeq;
+    setState(() => _routeLoading = true);
     try {
-      final RouteResult r = await _routes.drive(from, to);
+      final RouteResult r = await _routes.drive(from, to, via: [
+        for (final StationHit h in _stops) LatLng(h.station.lat, h.station.lng),
+      ]);
       if (!mounted || mine != _routeSeq) return;
       setState(() {
         _route = r;
         _routeLoading = false;
       });
-      _fitPoints(r.points);
+      if (fit) _fitPoints(r.points);
     } catch (e) {
       debugPrint('[route] failed: $e');
       if (!mounted || mine != _routeSeq) return;
+      if (_route != null) {
+        // A stop change failed: keep the last route.
+        setState(() => _routeLoading = false);
+        _snack("Couldn't update the route. Check your connection.");
+        return;
+      }
       setState(() {
         _routeLoading = false;
         _routeTo = null;
@@ -784,20 +858,114 @@ class _ChargeTabState extends State<ChargeTab> {
     }
   }
 
+  /// Adds or removes a charging stop, then redraws the route.
+  void _toggleStop(StationHit h) {
+    final bool has = _stops.any((x) => x.station.id == h.station.id);
+    if (!has && _stops.length >= _maxStops) {
+      _snack('Up to $_maxStops stops. Remove one first.');
+      return;
+    }
+    // Keep stops in driving order (the along-route list order).
+    final List<String> order = [
+      for (final NearItem it in _alongRoute()) it.hit!.station.id,
+    ];
+    final List<StationHit> next = has
+        ? _stops.where((x) => x.station.id != h.station.id).toList()
+        : ([..._stops, h]
+          ..sort((a, b) => order
+              .indexOf(a.station.id)
+              .compareTo(order.indexOf(b.station.id))));
+    setState(() => _stops = next);
+    _drive();
+  }
+
+  /// Chargers within 2 km of the route, in driving order. km = how far
+  /// along the route they are. Cached until the route, data or filters change.
+  List<NearItem> _alongRoute() {
+    final RouteResult? r = _route;
+    if (r == null || r.points.length < 2) return const [];
+    final ChargeFilters f = _f;
+    final Object key = Object.hash(
+        identityHashCode(r), _index.revision.value, f.type, f.minKw,
+        f.maxPrice, f.plugs == null ? null : Object.hashAll(f.plugs!));
+    if (key == _alongKey) return _alongCache;
+
+    // Points about every 300 m, each with its distance from the start.
+    final List<(LatLng, double)> samples = [];
+    double km = 0;
+    LatLng prev = r.points.first;
+    samples.add((prev, 0));
+    for (final LatLng p in r.points.skip(1)) {
+      final double d = Geolocator.distanceBetween(
+              prev.latitude, prev.longitude, p.latitude, p.longitude) /
+          1000;
+      km += d;
+      if (km - samples.last.$2 >= 0.3) samples.add((p, km));
+      prev = p;
+    }
+    double minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+    for (final (LatLng p, double _) in samples) {
+      minLat = math.min(minLat, p.latitude);
+      maxLat = math.max(maxLat, p.latitude);
+      minLng = math.min(minLng, p.longitude);
+      maxLng = math.max(maxLng, p.longitude);
+    }
+    const double pad = 0.02; // about 2 km
+    final List<NearItem> out = [];
+    for (final Station s in _index.all) {
+      if (s.lat < minLat - pad || s.lat > maxLat + pad) continue;
+      if (s.lng < minLng - pad || s.lng > maxLng + pad) continue;
+      if (f.active && !f.matchesStation(s)) continue;
+      double best = double.infinity, at = 0;
+      final double cosLat = math.cos(s.lat * math.pi / 180);
+      for (final (LatLng p, double along) in samples) {
+        // Flat-earth distance: fine at 2 km.
+        final double dy = (p.latitude - s.lat) * 111.32;
+        final double dx = (p.longitude - s.lng) * 111.32 * cosLat;
+        final double d = dx * dx + dy * dy;
+        if (d < best) {
+          best = d;
+          at = along;
+        }
+      }
+      if (best <= 4) out.add(NearItem(at, hit: StationHit(s, at)));
+    }
+    out.sort((a, b) => a.km.compareTo(b.km));
+    _alongKey = key;
+    _alongCache = out.length > 60 ? out.sublist(0, 60) : out;
+    return _alongCache;
+  }
+
+  /// "in 18 min" for stop [i]: the legs up to it, added.
+  String? _arriveIn(int i) {
+    final RouteResult? r = _route;
+    if (r == null || r.legSeconds.length <= i || _routeLoading) return null;
+    int sum = 0;
+    for (int k = 0; k <= i; k++) {
+      sum += r.legSeconds[k];
+    }
+    return 'in ${fmtDuration(sum)}';
+  }
+
   void _clearRoute() {
     _routeSeq++;
     setState(() {
       _route = null;
       _routeTo = null;
+      _routeFrom = null;
+      _stops = const [];
       _routeLoading = false;
     });
   }
 
   /// Opens the Google Maps app with turn-by-turn directions.
   Future<void> _openInMaps(LatLng to) async {
+    final String via = _routeTo == to && _stops.isNotEmpty
+        ? '&waypoints=${Uri.encodeComponent(_stops.map((h) => '${h.station.lat},${h.station.lng}').join('|'))}'
+        : '';
     final Uri uri = Uri.parse(
       'https://www.google.com/maps/dir/?api=1'
-          '&destination=${to.latitude},${to.longitude}&travelmode=driving',
+          '&destination=${to.latitude},${to.longitude}$via&travelmode=driving',
     );
     bool ok = false;
     try {
@@ -1253,6 +1421,12 @@ class _ChargeTabState extends State<ChargeTab> {
                 loading: _routeLoading,
                 onStart: () => _openInMaps(_routeTo!),
                 onClose: _clearRoute,
+                stops: [
+                  for (int i = 0; i < _stops.length; i++)
+                    RouteStopLine(_stops[i].station.name, _arriveIn(i)),
+                ],
+                onRemoveStop: (i) => _toggleStop(_stops[i]),
+                alongCount: _alongRoute().length,
               ),
             )
           else if (_picked != null)
@@ -1284,6 +1458,10 @@ class _ChargeTabState extends State<ChargeTab> {
                   onSave: () => _saveStation(_pickedStation!.station),
                   onShare: () => _shareStation(_pickedStation!.station),
                   onReport: () => _reportStation(_pickedStation!.station),
+                  onRequest: _pickedStation!.station.isPowerbunk
+                      ? () => openRequestCharge(
+                          context, _pickedStation!.station)
+                      : null,
                 ),
               ),
 
@@ -1376,6 +1554,13 @@ class _ChargeTabState extends State<ChargeTab> {
                       _rebuildClusters();
                     },
                   ),
+                  if (_openRequest != null) ...[
+                    const SizedBox(height: 8),
+                    ChargeRequestBanner(
+                      request: _openRequest!,
+                      onTap: () => openRequestStatus(context, _openRequest!.id),
+                    ),
+                  ],
                 ],
                 _dropdown(),
               ],
@@ -1428,7 +1613,7 @@ class _ChargeTabState extends State<ChargeTab> {
     return ChargeSheet(
       scrollController: sc,
       data: widget.data,
-      items: _nearItems(),
+      items: _route != null ? _alongRoute() : _nearItems(),
       showSaved: _showSaved,
       savedCount: _saved.length,
       savedRows: _showSaved ? _savedRows() : const [],
@@ -1443,9 +1628,14 @@ class _ChargeTabState extends State<ChargeTab> {
       onRetry: () => _loadStations(_origin ?? _fallback, isMe: _originIsMe),
       onFocusCharger: _focusCharger,
       onOpenCharger: widget.onEdit,
-      onPickStation: (h) => _pickStation(h, move: true),
+      onPickStation: _route != null
+          ? (h) => _map?.animateCamera(CameraUpdate.newLatLngZoom(
+              LatLng(h.station.lat, h.station.lng), math.max(_cam.zoom, 14)))
+          : (h) => _pickStation(h, move: true),
       onAdd: widget.onAdd,
       filtered: _f.active,
+      stopIds: {for (final StationHit h in _stops) h.station.id},
+      onToggleStop: _route != null ? _toggleStop : null,
     );
   }
 }

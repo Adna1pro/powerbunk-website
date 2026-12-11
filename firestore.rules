@@ -1,0 +1,113 @@
+rules_version = '2';
+
+// Powerbunk – Firestore rules for the "powerbunk" database.
+// Paste into Firebase console → Firestore → (database: powerbunk) → Rules,
+// or deploy with: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isOwner(uid) { return signedIn() && me() == uid; }
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    // The host's own charger is approved and switched live.
+    function liveCharger(uid, cid) {
+      let c = get(/databases/$(database)/documents/users/$(uid)/chargers/$(cid)).data;
+      return c.get('status', '') == 'approved' && c.get('live', false) == true;
+    }
+
+    // ---------- each user's own data ----------
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /chargers/{cid} {
+        allow read, delete: if isOwner(userId);
+
+        // New listings always start under review; the team sets the rest.
+        allow create: if isOwner(userId)
+          && request.resource.data.status == 'under_review'
+          && !request.resource.data.keys().hasAny(
+               ['live', 'detailsVersion', 'reviewNote', 'rejectionReason']);
+
+        allow update: if isOwner(userId) && (
+          // Ordinary edits (name, location, details): never the review fields.
+          !changed().hasAny(
+             ['status', 'live', 'detailsVersion', 'reviewNote', 'rejectionReason'])
+          // Back to review after an edit, or details sent for the final check.
+          || (request.resource.data.status == 'under_review'
+              && !changed().hasAny(['live', 'reviewNote', 'rejectionReason'])
+              && request.resource.data.get('detailsVersion', 0) <= 2)
+          // Go live / pause: only once the team approved the details.
+          || (resource.data.status == 'approved'
+              && resource.data.get('detailsVersion', 0) >= 2
+              && changed().hasOnly(['live', 'notifiedStage']))
+        );
+      }
+
+      match /notifications/{id} { allow read, write: if isOwner(userId); }
+      match /saved/{id}         { allow read, write: if isOwner(userId); }
+      match /vehicles/{id}      { allow read, write: if isOwner(userId); }
+    }
+
+    // Old phone-session helper (kept for older app versions).
+    match /sessions/{authUid} { allow read, write: if isOwner(authUid); }
+
+    // ---------- public data ----------
+    match /stations/{id} {
+      allow read: if true;
+      allow write: if false; // imported by the team
+    }
+
+    // A host's live charger, as every driver sees it.
+    match /public_chargers/{cid} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.hostUid == me()
+        && liveCharger(me(), cid);
+      allow update: if signedIn()
+        && resource.data.hostUid == me()
+        && request.resource.data.hostUid == me()
+        && liveCharger(me(), cid);
+      allow delete: if signedIn()
+        && (resource == null || resource.data.hostUid == me());
+    }
+
+    // Wrong-data reports from drivers (read by the team in the console).
+    match /reports/{id} {
+      allow create, update: if signedIn() && request.resource.data.uid == me();
+      allow read, delete: if false;
+    }
+
+    // ---------- charging requests ----------
+    match /requests/{rid} {
+      allow read: if signedIn()
+        && (resource.data.driverUid == me() || resource.data.hostUid == me());
+
+      allow create: if signedIn()
+        && request.resource.data.driverUid == me()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.hostUid is string
+        && request.resource.data.hostUid != me()
+        && exists(/databases/$(database)/documents/public_chargers/$(request.resource.data.chargerId));
+
+      allow update: if signedIn() && (
+        // Host: accept or decline a pending request, then mark it done.
+        (resource.data.hostUid == me()
+          && changed().hasOnly(['status', 'updatedAt', 'hostPhone', 'amount'])
+          && ((resource.data.status == 'pending'
+                && request.resource.data.status in ['accepted', 'declined'])
+              || (resource.data.status == 'accepted'
+                && request.resource.data.status == 'done')))
+        // Driver: cancel while it is still open.
+        || (resource.data.driverUid == me()
+          && changed().hasOnly(['status', 'updatedAt'])
+          && resource.data.status in ['pending', 'accepted']
+          && request.resource.data.status == 'cancelled')
+      );
+
+      allow delete: if false;
+    }
+  }
+}

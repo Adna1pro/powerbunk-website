@@ -16,6 +16,7 @@ import 'package:powerbunkhost/widgets/about_sheet.dart';
 import 'package:powerbunkhost/services/auth_service.dart';
 import 'package:powerbunkhost/screens/phone_login_page.dart';
 import 'package:powerbunkhost/screens/vehicles_screen.dart';
+import 'package:powerbunkhost/screens/request_screens.dart';
 import 'package:provider/provider.dart';
 
 /// Every account now has a Google or email login, so a host can log out and
@@ -504,6 +505,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         detail: 'The map shows chargers that fit',
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const VehiclesScreen()),
+        ),
+      ),
+      const SizedBox(height: 12),
+      _RowButton(
+        icon: LucideIcons.history,
+        label: 'Charging requests',
+        detail: 'Sent to Powerbunk hosts',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const MyRequestsScreen()),
         ),
       ),
       const SizedBox(height: 28),

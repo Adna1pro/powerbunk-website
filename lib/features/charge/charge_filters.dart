@@ -43,7 +43,11 @@ class ChargeFilters {
       final double? k = s.kwMax;
       if (k == null || k <= 0 || k < minKw!) return false;
     }
-    if (maxPrice != null) return false; // public stations list no price
+    if (maxPrice != null) {
+      // Only Powerbunk chargers have a price; public stations list none.
+      final int? p = s.price;
+      if (p == null || p > maxPrice!) return false;
+    }
     return true;
   }
 
@@ -76,7 +80,8 @@ class ChargeFilters {
 
 /// Shown as an "Unverified" label when NO filter is on.
 bool isUnverifiedStation(Station s) =>
-    s.kwMax == null || s.kwMax! <= 0 || s.connectors.isEmpty;
+    !s.isPowerbunk &&
+    (s.kwMax == null || s.kwMax! <= 0 || s.connectors.isEmpty);
 
 enum _Tray { vehicle, power, price }
 
