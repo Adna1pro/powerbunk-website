@@ -19,7 +19,7 @@ const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
 export function Hosts() {
   return (
-    <section id="become-a-host" className="relative overflow-x-clip bg-ink py-24 text-paper lg:py-36">
+    <section id="become-a-host" className="relative overflow-x-clip bg-ink py-20 text-paper lg:py-32">
       <Watermark className="display -left-4 -bottom-[0.22em] text-[clamp(5rem,14vw,12rem)] text-[#111111]">side hustle</Watermark>
       <div className="wrap relative grid gap-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-24">
         <div>
@@ -29,7 +29,8 @@ export function Hosts() {
             Let it earn.
           </h2>
           <p className="mt-6 max-w-[38ch] text-xl leading-snug text-ash">
-            Homes, shops, hotels and offices. If you have a charger, or even a 15A socket, PowerBunk sends EV drivers your way.
+            Think Airbnb, but for EV charging. Homes, shops, hotels and offices: if you have a charger, or even a 15A socket, PowerBunk
+            sends EV drivers your way.
           </p>
           <ol className="mt-14">
             {STEPS.map(([title, body], i) => (

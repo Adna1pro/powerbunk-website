@@ -3,7 +3,7 @@ const LINES = [
   "Free charger, two streets away.",
   "Range anxiety? Cancelled.",
   "Your charger's side hustle.",
-  "No more “all in use”.",
+  "No ghost stations.",
   "Made in namma Chennai.",
 ];
 

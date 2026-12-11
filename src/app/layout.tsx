@@ -19,12 +19,17 @@ const tamil = Anek_Tamil({
   display: "swap",
 });
 
+// Share images need an absolute URL. On Vercel, fall back to the project's own production address.
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://powerbunk.in");
+
 const title = "PowerBunk: 10,000+ EV chargers in one app";
 const description =
-  "Find EV chargers that are free, fast and fit your plug, across 10,000+ locations in India. Got a charger? Share it and earn. Made in Chennai, launching in Tamil Nadu.";
+  "PowerBunk is India's EV charging aggregator: 10,000+ chargers on one map, verified in two steps. Find one that's free and fits your EV, or host your charger and earn. Made in Chennai.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://powerbunk.in"),
+  metadataBase: new URL(siteUrl),
   title,
   description,
   keywords: [

@@ -10,7 +10,7 @@ const TEAM = [
 
 export function Team() {
   return (
-    <section id="team" className="relative overflow-hidden border-t border-line py-24 lg:py-36">
+    <section id="team" className="relative overflow-hidden border-t border-line py-20 lg:py-32">
       <Watermark className="-right-4 top-6 font-tamil text-[clamp(5rem,17vw,15rem)] font-extrabold text-mist">நம்ம சென்னை</Watermark>
 
       <div className="wrap relative">

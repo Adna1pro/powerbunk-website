@@ -4,15 +4,15 @@ import { Watermark } from "./Watermark";
 const FAQS = [
   [
     "What is PowerBunk?",
-    "One app for EV charging. It puts 10,000+ chargers across India on one map, shows which are free right now, and lets anyone with a charger share it and earn.",
+    "An EV charging aggregator. Instead of 10–20 separate apps, it puts 10,000+ chargers across India on one map, shows which are free right now, and lets anyone with a charger share it and earn.",
+  ],
+  [
+    "Can I trust the stations on the map?",
+    "Yes. Every station is verified in two steps before it goes live, so you won't drive to a ghost station that isn't there or doesn't work.",
   ],
   [
     "When can I download the app?",
-    "Soon, on Android and iOS. We're launching first in Tamil Nadu. Get early access and we'll let you know as soon as it's ready.",
-  ],
-  [
-    "Which vehicles does it work for?",
-    "Cars, bikes, scooters, autos and buses. Add your EV and the map shows only chargers with a plug that fits.",
+    "Soon, on Android and iOS. We're launching first in Tamil Nadu, with the charger map covering all of India. Get early access and we'll let you know as soon as it's ready.",
   ],
   [
     "What can I list as a host?",
@@ -22,16 +22,12 @@ const FAQS = [
     "How do hosts get paid?",
     "Drivers pay you for each charge. Your host dashboard shows your requests, views and what you've earned this month.",
   ],
-  [
-    "Is PowerBunk only for Tamil Nadu?",
-    "The charger map covers India. We're starting with drivers and hosts in Tamil Nadu, then opening up more states.",
-  ],
 ];
 // "no cap" (Gen Z for "for real") sits behind the answers as a nod to straight answers.
 
 export function Faq() {
   return (
-    <section id="faq" className="relative overflow-x-clip py-24 lg:py-36">
+    <section id="faq" className="relative overflow-x-clip py-20 lg:py-32">
       <Watermark className="display -left-3 top-[52%] hidden text-[clamp(5rem,14vw,12rem)] text-mist lg:block">no cap.</Watermark>
       <div className="wrap relative grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-16">
         <div>

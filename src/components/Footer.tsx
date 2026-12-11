@@ -1,7 +1,7 @@
 export function Footer() {
   return (
     <footer className="bg-ink text-paper">
-      <div className="wrap py-24 lg:py-36">
+      <div className="wrap py-20 lg:py-32">
         <p className="display text-[clamp(3rem,9vw,8.5rem)]">
           Vaanga,
           <br />

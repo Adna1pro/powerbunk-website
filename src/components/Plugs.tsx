@@ -146,38 +146,35 @@ const PLUGS: { name: string; kind: string; face: ReactNode }[] = [
   },
 ];
 
-export function Plugs() {
+/** Row of plug faces, shown at the foot of the "Why PowerBunk" section. */
+export function PlugRow() {
   return (
-    <section aria-labelledby="plugs-title" className="border-y border-line py-20 lg:py-24">
-      <div className="wrap grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] lg:items-center lg:gap-16">
-        <div>
-          <h2 id="plugs-title" className="text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-tight tracking-tight wide">
-            Whatever you plug in.
-          </h2>
-          <p className="mt-3 max-w-[34ch] text-graphite">
-            From a CCS2 fast charger to the 3-pin socket at home. Pick your plug and skip the chargers that don&apos;t fit.
-          </p>
-        </div>
-        <ul className="grid grid-cols-4 gap-x-4 gap-y-10 sm:grid-cols-8">
-          {PLUGS.map((p) => (
-            <li key={p.name} className="flex flex-col items-center text-center">
-              <svg
-                viewBox="0 0 48 48"
-                className="size-12 sm:size-14 lg:size-16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.6}
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                {p.face}
-              </svg>
-              <p className="mt-3 text-[15px] font-semibold leading-tight">{p.name}</p>
-              <p className="text-[13px] text-graphite">{p.kind}</p>
-            </li>
-          ))}
-        </ul>
+    <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] lg:items-center lg:gap-16">
+      <div>
+        <h3 className="text-[clamp(1.5rem,2vw,1.75rem)] font-extrabold leading-tight tracking-tight wide">Whatever you plug in.</h3>
+        <p className="mt-3 max-w-[34ch] text-graphite">
+          From a CCS2 fast charger to the 3-pin socket at home. Pick your plug and skip the chargers that don&apos;t fit.
+        </p>
       </div>
-    </section>
+      <ul className="grid grid-cols-4 gap-x-4 gap-y-10 sm:grid-cols-8">
+        {PLUGS.map((p) => (
+          <li key={p.name} className="flex flex-col items-center text-center">
+            <svg
+              viewBox="0 0 48 48"
+              className="size-12 sm:size-14 lg:size-16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.6}
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              {p.face}
+            </svg>
+            <p className="mt-3 text-[15px] font-semibold leading-tight">{p.name}</p>
+            <p className="text-[13px] text-graphite">{p.kind}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

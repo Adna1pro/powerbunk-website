@@ -52,7 +52,7 @@ export function Hero() {
               List your charger
             </a>
           </div>
-          <p className="mt-7 text-sm text-graphite">Made in Chennai. Launching first in Tamil Nadu.</p>
+          <p className="mt-7 text-sm text-graphite">India&apos;s EV charging aggregator. Made in Chennai, launching first in Tamil Nadu.</p>
         </div>
 
         <div className="relative mx-auto w-full max-w-[560px] lg:mr-0">
