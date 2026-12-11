@@ -26,10 +26,10 @@ export function Team() {
               <img
                 src={`/team/${m.photo}.webp`}
                 alt={m.name}
-                width={189}
-                height={238}
+                width={600}
+                height={750}
                 loading="lazy"
-                className="aspect-[189/238] w-full rounded-[20px] bg-mist object-cover"
+                className="aspect-[4/5] w-full rounded-[20px] bg-mist object-cover"
               />
               <p className="mt-4 font-semibold leading-tight">{m.name}</p>
               <p className="mt-1 text-sm text-graphite">{m.role}</p>
