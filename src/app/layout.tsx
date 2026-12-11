@@ -1,70 +1,79 @@
 import type { Metadata, Viewport } from "next";
+import { Archivo, Anek_Tamil } from "next/font/google";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { RegisterDialog } from "@/components/RegisterDialog";
 import "./globals.css";
 
+const archivo = Archivo({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  variable: "--font-archivo",
+  display: "swap",
+});
+
+const tamil = Anek_Tamil({
+  subsets: ["tamil"],
+  weight: ["800"],
+  variable: "--font-tamil",
+  display: "swap",
+});
+
+const title = "PowerBunk: 10,000+ EV chargers in one app";
+const description =
+  "Find EV chargers that are free, fast and fit your plug, across 10,000+ locations in India. Got a charger? Share it and earn. Made in Chennai, launching in Tamil Nadu.";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://powerbunk.in"
-  ),
-  title: "PowerBunk | EV Charging Discovery & Charger Sharing",
-  description:
-    "Discover EV charging locations and explore charger-sharing opportunities with PowerBunk, starting in Tamil Nadu.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://powerbunk.in"),
+  title,
+  description,
   keywords: [
-    "EV charging",
+    "EV charging app",
+    "EV charger near me",
+    "EV charging Chennai",
     "Tamil Nadu EV charging",
-    "Host EV charger",
-    "Electric vehicle charging station",
-    "Home socket charging",
+    "share EV charger",
+    "host EV charger",
     "PowerBunk",
-    "Clean mobility",
   ],
   icons: {
-    icon: "/logo/pb-mark.png",
-    shortcut: "/logo/pb-mark.png",
-    apple: "/logo/pb-mark.png",
+    icon: [
+      { url: "/logo/icon-64.png", sizes: "64x64" },
+      { url: "/logo/icon-512.png", sizes: "512x512" },
+    ],
+    apple: "/logo/apple-icon.png",
   },
   openGraph: {
-    title: "PowerBunk | EV Charging Discovery & Charger Sharing",
-    description:
-      "Discover EV charging locations and explore charger-sharing opportunities with PowerBunk, starting in Tamil Nadu.",
+    title,
+    description,
     type: "website",
     locale: "en_IN",
     siteName: "PowerBunk",
-    images: [
-      {
-        url: "/logo/pb-logo.png",
-        width: 800,
-        height: 800,
-        alt: "PowerBunk Official Logo",
-      },
-    ],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "PowerBunk: 10,000+ chargers. One app." }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "PowerBunk | EV Charging Discovery & Charger Sharing",
-    description:
-      "Discover EV charging locations and explore charger-sharing opportunities with PowerBunk, starting in Tamil Nadu.",
-    images: ["/logo/pb-logo.png"],
+    title,
+    description,
+    images: ["/og.png"],
   },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 5,
-  userScalable: true,
   themeColor: "#FFFFFF",
   viewportFit: "cover",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="scroll-smooth">
-      <body className="min-h-screen bg-white text-[#10143F] font-sans antialiased selection:bg-[#FF7900] selection:text-white">
+    <html lang="en-IN" className={`${archivo.variable} ${tamil.variable}`}>
+      <body>
+        <Navbar />
         {children}
+        <Footer />
+        <RegisterDialog />
       </body>
     </html>
   );

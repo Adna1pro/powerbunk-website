@@ -1,159 +1,155 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --pb-orange: #FF7900;
-    --pb-purple: #8522E8;
-    --pb-pink: #EC3299;
-    --pb-navy: #10143F;
-    --pb-lavender: #F8F2FF;
-    --pb-peach: #FFF3E8;
-    --pb-slate: #64748B;
-    --navbar-height: 72px;
+    --nav-h: 64px;
   }
 
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: var(--navbar-height);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    scroll-padding-top: var(--nav-h);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
-    background-color: #FFFFFF;
-    color: #10143F;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
 
-  section[id] {
-    scroll-margin-top: var(--navbar-height);
+  /* Native <dialog> does not lock page scroll on its own. */
+  html:has(dialog[open]) {
+    overflow: hidden;
   }
 
   body {
-    background-color: #FFFFFF;
-    color: #10143F;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-weight: 400;
-    overflow-x: hidden;
-    width: 100%;
-    max-width: 100vw;
-    touch-action: manipulation;
-  }
-
-  /* Prevent iOS Safari automatic zoom on inputs while keeping 16px touch readability */
-  input, select, textarea {
-    font-size: 16px;
-    -webkit-appearance: none;
-    appearance: none;
-  }
-
-  input[type="checkbox"], input[type="radio"] {
-    -webkit-appearance: auto;
-    appearance: auto;
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    color: #10143F;
+    @apply bg-paper font-sans text-ink antialiased;
+    font-size: 17px;
+    line-height: 1.55;
   }
 
   ::selection {
-    background-color: #FF7900;
-    color: #FFFFFF;
+    background: #000;
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  /* 16px stops iOS Safari from zooming into inputs. */
+  input {
+    font-size: 16px;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
   }
 }
 
-/* Custom smooth scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-[1200px] px-5 sm:px-10;
+  }
+
+  .btn {
+    @apply inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full px-6 text-[15px] font-semibold transition-colors disabled:opacity-60;
+  }
+
+  .btn-dark {
+    @apply btn bg-ink text-paper hover:bg-coal;
+  }
+
+  .btn-line {
+    @apply btn text-ink ring-1 ring-inset ring-ink hover:bg-mist;
+  }
+
+  .h-display {
+    @apply text-[clamp(2.75rem,6.5vw,5.5rem)];
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: #F8F2FF;
+@layer utilities {
+  .wide {
+    font-stretch: 115%;
+  }
+
+  .display {
+    font-weight: 800;
+    font-stretch: 118%;
+    letter-spacing: -0.035em;
+    line-height: 0.94;
+  }
 }
 
-::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
-}
-
-/* =========================================================================
-   Success Confirmation Animation Keyframes (Pure CSS / Lightweight SVG)
-   ========================================================================= */
-
-@keyframes drawCircle {
+/* Hero: one orchestrated load sequence. Pins drop onto the map, then a few pulse as "free now". */
+@keyframes pin-drop {
   0% {
-    stroke-dashoffset: 220;
-  }
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes drawCheck {
-  0% {
-    stroke-dashoffset: 50;
+    transform: translateY(-30px);
     opacity: 0;
   }
-  40% {
+  60% {
+    transform: translateY(2px);
     opacity: 1;
   }
   100% {
-    stroke-dashoffset: 0;
+    transform: none;
     opacity: 1;
   }
 }
 
-@keyframes confettiBurst {
-  0% {
-    transform: translate(0, 0) scale(0) rotate(0deg);
-    opacity: 1;
+@keyframes ping {
+  from {
+    transform: scale(0.5);
+    opacity: 0.45;
   }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--tx), var(--ty)) scale(1) rotate(var(--rot));
+  to {
+    transform: scale(2.6);
     opacity: 0;
   }
 }
 
-.animate-draw-circle {
-  stroke-dasharray: 220;
-  stroke-dashoffset: 220;
-  animation: drawCircle 0.5s ease-out forwards;
+@keyframes rise {
+  from {
+    transform: translateY(28px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
 }
 
-.animate-draw-check {
-  stroke-dasharray: 50;
-  stroke-dashoffset: 50;
-  animation: drawCheck 0.4s ease-out 0.25s forwards;
+.pin {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: pin-drop 0.55s cubic-bezier(0.3, 1.35, 0.5, 1) both;
+  animation-delay: calc(var(--i) * 75ms + 450ms);
 }
 
-.animate-confetti-particle {
-  animation: confettiBurst 0.8s cubic-bezier(0.2, 0.9, 0.4, 1) 0.35s forwards;
+.ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: ping 1.9s ease-out 3;
+  animation-delay: calc(var(--i) * 75ms + 1500ms);
+}
+
+.rise {
+  animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: auto !important;
+    scroll-behavior: auto;
   }
-  .animate-draw-circle,
-  .animate-draw-check {
-    animation: none !important;
-    stroke-dashoffset: 0 !important;
-    opacity: 1 !important;
+
+  .pin,
+  .rise {
+    animation: none;
   }
-  .animate-confetti-particle {
-    display: none !important;
+
+  .ping {
+    display: none;
   }
 }
-
