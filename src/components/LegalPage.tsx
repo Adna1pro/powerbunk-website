@@ -16,7 +16,7 @@ export function LegalPage({ title, sections }: { title: string; sections: [strin
 }
 
 export const contactLink = (
-  <a href="mailto:powerbunk@gmail.com" className="font-semibold text-ink underline underline-offset-4">
-    powerbunk@gmail.com
+  <a href="mailto:powerbunk.connect@gmail.com" className="font-semibold text-ink underline underline-offset-4">
+    powerbunk.connect@gmail.com
   </a>
 );

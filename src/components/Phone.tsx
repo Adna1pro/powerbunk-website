@@ -31,7 +31,7 @@ export function Phone({ shots, active = 0, eager = false }: { shots: Shot[]; act
               loading={eager ? "eager" : "lazy"}
               decoding="async"
               aria-hidden={i !== active}
-              className={`absolute inset-0 h-full w-full object-top grayscale transition-opacity duration-500 ${
+              className={`absolute inset-0 h-full w-full object-top transition-opacity duration-500 ${
                 s.fit === "contain" ? "object-contain" : "object-cover"
               } ${i === active ? "opacity-100" : "opacity-0"}`}
             />

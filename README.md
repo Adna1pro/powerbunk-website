@@ -44,4 +44,4 @@ Set the Firebase variables in Vercel for both **Production** and **Preview**.
 
 Any link to `#early-access` or `#list-your-charger` opens the matching sign-up form, on any page.
 
-App screenshots are shown in greyscale to keep the site monochrome. To swap one, replace the file in `public/app/` with a phone screenshot that has the status bar cropped off.
+App screenshots and team photos keep their colour; everything else is black and white, with green only for "free now". To swap a screenshot, replace the file in `public/app/` with a phone screenshot that has the status bar cropped off.

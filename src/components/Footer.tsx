@@ -20,8 +20,8 @@ export function Footer() {
           <img src="/logo/wordmark-white.png" alt="PowerBunk" width={68} height={30} className="h-[30px] w-auto self-start md:self-auto" />
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
             <li>
-              <a href="mailto:powerbunk@gmail.com" className="hover:text-paper">
-                powerbunk@gmail.com
+              <a href="mailto:powerbunk.connect@gmail.com" className="hover:text-paper">
+                powerbunk.connect@gmail.com
               </a>
             </li>
             <li>

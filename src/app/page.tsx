@@ -1,4 +1,5 @@
 import { Hero } from "@/components/Hero";
+import { Ticker } from "@/components/Ticker";
 import { Plugs } from "@/components/Plugs";
 import { Drivers } from "@/components/Drivers";
 import { Hosts } from "@/components/Hosts";
@@ -9,6 +10,7 @@ export default function HomePage() {
   return (
     <main>
       <Hero />
+      <Ticker />
       <Plugs />
       <Drivers />
       <Hosts />

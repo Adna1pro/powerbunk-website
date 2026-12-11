@@ -1,3 +1,5 @@
+import { Watermark } from "./Watermark";
+
 const TEAM = [
   { name: "Adithiya Natarajan", role: "Strategy", photo: "adithiya" },
   { name: "Renitto James Aallen", role: "Team lead", photo: "renitto" },
@@ -9,12 +11,7 @@ const TEAM = [
 export function Team() {
   return (
     <section id="team" className="relative overflow-hidden border-t border-line py-24 lg:py-36">
-      <p
-        aria-hidden
-        className="pointer-events-none absolute -right-4 top-6 select-none whitespace-nowrap font-tamil text-[clamp(5rem,17vw,15rem)] font-extrabold leading-none text-mist"
-      >
-        நம்ம சென்னை
-      </p>
+      <Watermark className="-right-4 top-6 font-tamil text-[clamp(5rem,17vw,15rem)] font-extrabold text-mist">நம்ம சென்னை</Watermark>
 
       <div className="wrap relative">
         <h2 className="display h-display max-w-[11ch]">Namma Chennai pasanga.</h2>

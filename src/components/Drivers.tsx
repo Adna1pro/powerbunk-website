@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Phone, type Shot } from "./Phone";
+import { Watermark } from "./Watermark";
 
 const STEPS: (Shot & { title: string; body: string })[] = [
   {
@@ -42,8 +43,11 @@ export function Drivers() {
   }, []);
 
   return (
-    <section id="find-a-charger" className="py-24 lg:pt-36 lg:pb-12">
-      <div className="wrap">
+    <section id="find-a-charger" className="relative overflow-x-clip py-24 lg:pb-12 lg:pt-36">
+      <Watermark className="display -right-6 top-10 text-[clamp(5rem,15vw,13.5rem)] text-mist line-through decoration-[0.07em]">
+        range anxiety
+      </Watermark>
+      <div className="wrap relative">
         <h2 className="display h-display max-w-[13ch]">Charging, minus the guesswork.</h2>
 
         <div className="mt-14 lg:mt-0 lg:grid lg:grid-cols-2 lg:gap-16">

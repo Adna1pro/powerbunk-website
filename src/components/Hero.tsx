@@ -73,7 +73,7 @@ export function Hero() {
             </g>
             {PINS.map(([x, y], i) => (
               <g key={i} transform={`translate(${x} ${y})`}>
-                {PULSING.has(i) && <circle className="ping" style={style({ "--i": i })} r={12} cy={-11} fill="#000" />}
+                {PULSING.has(i) && <circle className="ping" style={style({ "--i": i })} r={12} cy={-11} fill="#16A34A" />}
                 <g className="pin" style={style({ "--i": i })}>
                   <path d="M0-24c-7 0-12.5 5.4-12.5 12.2C-12.5-2.6 0 10 0 10S12.5-2.6 12.5-11.8C12.5-18.6 7-24 0-24z" />
                   <circle cy={-12} r={4.4} fill="#fff" />
@@ -104,7 +104,7 @@ export function Hero() {
               <p className="shrink-0 text-[13px] text-graphite">1.2 km</p>
             </div>
             <p className="mt-1 flex items-center gap-2 text-[13px] text-graphite">
-              <span className="size-2 rounded-full bg-ink" />2 of 2 free, 180 kW, CCS2
+              <span className="size-2 rounded-full bg-go" />2 of 2 free, 180 kW, CCS2
             </p>
           </div>
         </div>

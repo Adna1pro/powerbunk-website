@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import { Watermark } from "./Watermark";
 
 const FAQS = [
   [
@@ -26,17 +27,19 @@ const FAQS = [
     "The charger map covers India. We're starting with drivers and hosts in Tamil Nadu, then opening up more states.",
   ],
 ];
+// "no cap" (Gen Z for "for real") sits behind the answers as a nod to straight answers.
 
 export function Faq() {
   return (
-    <section id="faq" className="py-24 lg:py-36">
-      <div className="wrap grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-16">
+    <section id="faq" className="relative overflow-x-clip py-24 lg:py-36">
+      <Watermark className="display -left-3 top-[52%] hidden text-[clamp(5rem,14vw,12rem)] text-mist lg:block">no cap.</Watermark>
+      <div className="wrap relative grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-16">
         <div>
           <h2 className="display max-w-[9ch] text-[clamp(2.75rem,5vw,4.25rem)]">Questions, answered.</h2>
           <p className="mt-6 text-graphite">
             Something else? Write to{" "}
-            <a href="mailto:powerbunk@gmail.com" className="font-semibold text-ink underline underline-offset-4">
-              powerbunk@gmail.com
+            <a href="mailto:powerbunk.connect@gmail.com" className="font-semibold text-ink underline underline-offset-4">
+              powerbunk.connect@gmail.com
             </a>
           </p>
         </div>

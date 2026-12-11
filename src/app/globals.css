@@ -139,7 +139,25 @@
   animation-delay: var(--d, 0ms);
 }
 
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker {
+  animation: ticker 48s linear infinite;
+}
+
+.ticker:hover {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ticker {
+    animation: none;
+  }
+
   html {
     scroll-behavior: auto;
   }

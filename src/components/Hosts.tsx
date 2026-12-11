@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Watermark } from "./Watermark";
 
 const STEPS = [
   ["List your charger", "Add its location, plug and price. Our team checks it and helps you go live."],
@@ -18,8 +19,9 @@ const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
 export function Hosts() {
   return (
-    <section id="become-a-host" className="bg-ink py-24 text-paper lg:py-36">
-      <div className="wrap grid gap-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-24">
+    <section id="become-a-host" className="relative overflow-x-clip bg-ink py-24 text-paper lg:py-36">
+      <Watermark className="display -left-4 -bottom-[0.22em] text-[clamp(5rem,14vw,12rem)] text-[#111111]">side hustle</Watermark>
+      <div className="wrap relative grid gap-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-24">
         <div>
           <h2 className="display h-display">
             Got a charger?
@@ -54,7 +56,10 @@ function Estimator() {
   const monthly = CHARGERS[charger].kw * hours * 30 * price;
 
   return (
-    <div className="self-start rounded-[32px] bg-paper p-7 text-ink sm:p-9 lg:sticky lg:top-[calc(var(--nav-h)+32px)]">
+    <div className="relative self-start rounded-[32px] bg-paper p-7 text-ink sm:p-9 lg:sticky lg:top-[calc(var(--nav-h)+32px)]">
+      <p className="absolute -top-4 right-6 rotate-[5deg] rounded-full bg-paper px-4 py-1.5 text-sm font-bold ring-1 ring-ink">
+        Passive income, unlocked
+      </p>
       <h3 className="text-2xl font-extrabold tracking-tight wide">What could your charger earn?</h3>
 
       <fieldset className="mt-7">
