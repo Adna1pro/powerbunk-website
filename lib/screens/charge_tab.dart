@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:powerbunkhost/features/charge/charge_map_layer.dart';
 import 'package:powerbunkhost/features/charge/charge_models.dart';
+import 'package:powerbunkhost/features/charge/charge_filters.dart';
 import 'package:powerbunkhost/features/charge/charge_search_bar.dart';
+import 'package:powerbunkhost/services/support_launcher.dart';
 import 'package:powerbunkhost/features/charge/charge_search_dropdown.dart';
 import 'package:powerbunkhost/features/charge/charge_sheet.dart';
 import 'package:powerbunkhost/features/charge/charge_widgets.dart';
@@ -90,6 +92,7 @@ class _ChargeTabState extends State<ChargeTab> {
   final SearchHistory _history = SearchHistory();
   final SpeechToText _speech = SpeechToText();
   final TextEditingController _search = TextEditingController();
+  ChargeFilters _filters = const ChargeFilters();
   final FocusNode _searchFocus = FocusNode();
   final ValueNotifier<double> _extent = ValueNotifier<double>(0.40);
   final ValueNotifier<double> _bearing = ValueNotifier<double>(0);
@@ -457,6 +460,7 @@ class _ChargeTabState extends State<ChargeTab> {
         lngCell * math.cos(_cam.target.latitude * math.pi / 180);
     final Map<String, List<StationHit>> cells = {};
     for (final StationHit h in _stations) {
+      if (_filters.active && !_filters.matchesStation(h.station)) continue;
       final String key = '${(h.station.lng / lngCell).floor()}_'
           '${(h.station.lat / latCell).floor()}';
       (cells[key] ??= []).add(h);
@@ -522,10 +526,12 @@ class _ChargeTabState extends State<ChargeTab> {
       final double km =
           Geolocator.distanceBetween(o.latitude, o.longitude, c.lat, c.lng) /
               1000;
-      items.add(NearItem(km, charger: c));
+      if (_filters.matchesCharger(c)) items.add(NearItem(km, charger: c));
     }
     for (final StationHit h in _stations.take(_listLimit)) {
-      items.add(NearItem(h.km, hit: h));
+      if (!_filters.active || _filters.matchesStation(h.station)) {
+        items.add(NearItem(h.km, hit: h));
+      }
     }
     items.sort((a, b) => a.km.compareTo(b.km));
     return items;
@@ -1060,6 +1066,7 @@ class _ChargeTabState extends State<ChargeTab> {
     final List<StationHit> out = [];
     for (final StationHit h in _stations) {
       if (_inCluster.contains(h.station.id)) continue;
+      if (_filters.active && !_filters.matchesStation(h.station)) continue;
       out.add(h);
       if (out.length >= _pinCap) break;
     }
@@ -1068,7 +1075,8 @@ class _ChargeTabState extends State<ChargeTab> {
 
   Set<Marker> get _markers {
     return buildChargeMarkers(
-      chargers: widget.data.chargers,
+      chargers:
+      widget.data.chargers.where(_filters.matchesCharger).toList(),
       firstName: widget.data.firstName,
       onChargerTap: (c) => setState(() {
         _selectedId = c.id;
@@ -1311,10 +1319,20 @@ class _ChargeTabState extends State<ChargeTab> {
                     _onQuery('');
                   },
                   // Hook: later this opens the Support screen.
-                  onLogoTap: () => showAboutSheet(context),
+                  onLogoTap: () => SupportLauncher.open?.call(),
                   onBell: widget.onBell,
                   onProfile: widget.onProfile,
                 ),
+                if (!_searchFocus.hasFocus) ...[
+                  const SizedBox(height: 10),
+                  ChargeFilterRow(
+                    filters: _filters,
+                    onChanged: (f) {
+                      setState(() => _filters = f);
+                      _rebuildClusters();
+                    },
+                  ),
+                ],
                 _dropdown(),
               ],
             ),

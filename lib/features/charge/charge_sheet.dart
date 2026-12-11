@@ -4,6 +4,7 @@ import 'package:powerbunkhost/core/tokens.dart';
 import 'package:powerbunkhost/features/charge/charge_models.dart';
 import 'package:powerbunkhost/features/charge/charge_widgets.dart';
 import 'package:powerbunkhost/models/charger.dart';
+import 'package:powerbunkhost/features/charge/charge_filters.dart';
 import 'package:powerbunkhost/models/home_data.dart';
 import 'package:powerbunkhost/models/station.dart';
 import 'package:powerbunkhost/widgets/charger_status_badge.dart';
@@ -216,6 +217,7 @@ class ChargeSheet extends StatelessWidget {
               subtitle: [
                 fmtKm(it.km),
                 if (s.powerLabel != null) s.powerLabel!,
+                if (isUnverifiedStation(s)) 'Unverified',
                 if (s.ports > 0)
                   '${s.ports} ${s.ports == 1 ? 'port' : 'ports'}',
               ].join(' · '),
