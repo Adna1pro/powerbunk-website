@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 
 const LINKS = [
@@ -13,13 +13,23 @@ const LINKS = [
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const charge = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 8);
+      // The bar "charges" as the reader moves down the page.
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (charge.current) charge.current.style.transform = `scaleX(${max > 0 ? window.scrollY / max : 0})`;
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -44,6 +54,7 @@ export function Navbar() {
           open ? "bg-paper" : "bg-paper/80 backdrop-blur-xl backdrop-saturate-150"
         } ${scrolled || open ? "shadow-[0_1px_0_#E3E3E3]" : ""}`}
       >
+        <div ref={charge} aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-go" />
         <nav aria-label="Main" className="wrap flex h-full items-center justify-between gap-4">
           <a href="/" aria-label="PowerBunk home" onClick={close}>
             <img src="/logo/wordmark-black.png" alt="PowerBunk" width={77} height={34} className="h-[34px] w-auto" />

@@ -7,8 +7,8 @@ const config: Config = {
       colors: {
         ink: "#000000",
         paper: "#FFFFFF",
-        graphite: "#5C5C5C",
-        ash: "#A3A3A3",
+        graphite: "#525252",
+        ash: "#B3B3B3",
         mist: "#F3F3F3",
         line: "#E3E3E3",
         coal: "#262626",

@@ -29,4 +29,3 @@ Thumbs.db
 
 # TypeScript cache
 *.tsbuildinfo
-.env*

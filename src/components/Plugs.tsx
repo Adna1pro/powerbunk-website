@@ -171,7 +171,7 @@ export function PlugRow() {
               {p.face}
             </svg>
             <p className="mt-3 text-[15px] font-semibold leading-tight">{p.name}</p>
-            <p className="text-[13px] text-graphite">{p.kind}</p>
+            <p className="text-sm text-graphite">{p.kind}</p>
           </li>
         ))}
       </ul>

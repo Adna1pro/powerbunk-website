@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Watermark } from "./Watermark";
 
 const STEPS = [
@@ -14,6 +14,32 @@ const CHARGERS = [
   { label: "AC charger", kw: 7.4 },
   { label: "DC fast", kw: 30 },
 ];
+
+/** Eases the shown number toward `target` over ~350 ms; jumps straight there with reduced motion. */
+function useRolling(target: number) {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      from.current = target;
+      setShown(target);
+      return;
+    }
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / 350);
+      const v = a + (target - a) * (1 - (1 - k) ** 3);
+      from.current = v;
+      setShown(v);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return shown;
+}
 
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -55,6 +81,7 @@ function Estimator() {
   const [hours, setHours] = useState(3);
   const [price, setPrice] = useState(15);
   const monthly = CHARGERS[charger].kw * hours * 30 * price;
+  const shown = useRolling(monthly);
 
   return (
     <div className="relative self-start rounded-[32px] bg-paper p-7 text-ink sm:p-9 lg:sticky lg:top-[calc(var(--nav-h)+32px)]">
@@ -86,8 +113,11 @@ function Estimator() {
 
       <div className="mt-8 border-t border-line pt-6">
         <p className="text-sm text-graphite">Drivers could pay you about</p>
-        <p className="display mt-1 text-[clamp(2.75rem,6vw,3.75rem)]" aria-live="polite">
-          {rupees(monthly)}
+        <p className="display mt-1 text-[clamp(2.75rem,6vw,3.75rem)] tabular-nums">
+          <span aria-hidden>{rupees(shown)}</span>
+          <span className="sr-only" aria-live="polite">
+            {rupees(monthly)}
+          </span>
           <span className="ml-2 text-lg font-semibold tracking-normal text-graphite">a month</span>
         </p>
         <p className="mt-3 text-xs leading-relaxed text-graphite">
