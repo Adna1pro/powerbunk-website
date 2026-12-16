@@ -15,7 +15,10 @@ import 'package:provider/provider.dart';
 /// Browsing needs no account. Hosting, charging requests and vehicles do:
 /// call this first. Returns true when the user has a verified number
 /// (already, or just now). [reason] says why we ask, in one short line.
-Future<bool> requirePhone(BuildContext context, {required String reason}) async {
+Future<bool> requirePhone(
+  BuildContext context, {
+  required String reason,
+}) async {
   final User? fb = FirebaseAuth.instance.currentUser;
   if (fb == null) return false;
   final UserRepository users = context.read<UserRepository>();
@@ -111,7 +114,8 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
     } on OtpException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = "Couldn't send the code. Please try again.");
+      if (mounted)
+        setState(() => _error = "Couldn't send the code. Please try again.");
     } finally {
       if (mounted && !_codeStep) setState(() => _busy = false);
     }
@@ -141,7 +145,8 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
       debugPrint('Phone sign-in failed: $e');
-      if (mounted) setState(() => _error = "Couldn't sign you in. Please try again.");
+      if (mounted)
+        setState(() => _error = "Couldn't sign you in. Please try again.");
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -157,13 +162,15 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           tooltip: _codeStep ? 'Change number' : 'Close',
-          icon: Icon(_codeStep ? LucideIcons.chevronLeft : LucideIcons.x,
-              color: PbColors.ink),
+          icon: Icon(
+            _codeStep ? LucideIcons.chevronLeft : LucideIcons.x,
+            color: PbColors.ink,
+          ),
           onPressed: _codeStep
               ? () => setState(() {
-                    _codeStep = false;
-                    _error = null;
-                  })
+                  _codeStep = false;
+                  _error = null;
+                })
               : () => Navigator.of(context).pop(false),
         ),
       ),
@@ -177,116 +184,126 @@ class _PhoneLoginPageState extends State<PhoneLoginPage> {
   }
 
   List<Widget> _numberView() => [
-        const Text('Sign in with your phone', style: PbText.h1),
-        const SizedBox(height: 8),
-        Text(widget.reason, style: PbText.body),
-        const SizedBox(height: 28),
-        Row(
-          children: [
-            Container(
-              height: PbSpace.inputHeight,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(PbRadii.field),
-                border: Border.all(color: PbColors.line),
+    const Text('Sign in with your phone', style: PbText.h1),
+    const SizedBox(height: 8),
+    Text(widget.reason, style: PbText.body),
+    const SizedBox(height: 28),
+    Row(
+      children: [
+        Container(
+          height: PbSpace.inputHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(PbRadii.field),
+            border: Border.all(color: PbColors.line),
+          ),
+          child: const Text('+91', style: PbText.input),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: TextField(
+            controller: _number,
+            autofocus: true,
+            keyboardType: TextInputType.phone,
+            autofillHints: const [AutofillHints.telephoneNumberNational],
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(10),
+            ],
+            style: PbText.input,
+            onChanged: (_) => setState(() => _error = null),
+            onSubmitted: (_) => _send(),
+            decoration: InputDecoration(
+              hintText: 'Mobile number',
+              filled: true,
+              fillColor: PbColors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 20,
               ),
-              child: const Text('+91', style: PbText.input),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextField(
-                controller: _number,
-                autofocus: true,
-                keyboardType: TextInputType.phone,
-                autofillHints: const [AutofillHints.telephoneNumberNational],
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(10),
-                ],
-                style: PbText.input,
-                onChanged: (_) => setState(() => _error = null),
-                onSubmitted: (_) => _send(),
-                decoration: InputDecoration(
-                  hintText: 'Mobile number',
-                  filled: true,
-                  fillColor: PbColors.white,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(PbRadii.field),
-                    borderSide: BorderSide(
-                        color: _error != null ? PbColors.error : PbColors.line),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(PbRadii.field),
-                    borderSide: const BorderSide(color: PbColors.ink, width: 2),
-                  ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(PbRadii.field),
+                borderSide: BorderSide(
+                  color: _error != null ? PbColors.error : PbColors.line,
                 ),
               ),
-            ),
-          ],
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: PbText.bodySmall.copyWith(color: PbColors.error)),
-        ],
-        const SizedBox(height: 24),
-        PbButton(
-          label: 'Send code',
-          color: PbColors.ink,
-          loading: _busy,
-          onPressed: _valid.hasMatch(_number.text) && !_busy ? _send : null,
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'We only use your number for your account and charging requests.',
-          textAlign: TextAlign.center,
-          style: PbText.bodySmall,
-        ),
-      ];
-
-  List<Widget> _codeView() => [
-        const Text('Enter the code', style: PbText.h1),
-        const SizedBox(height: 8),
-        Text('Sent to $_shown', style: PbText.body),
-        const SizedBox(height: 28),
-        OtpField(
-          key: _otpKey,
-          hasError: _badCode,
-          enabled: !_busy,
-          onChanged: (_) {
-            if (_badCode) setState(() => _badCode = false);
-          },
-          onCompleted: _verify,
-        ),
-        const SizedBox(height: 14),
-        if (_badCode)
-          Text("That code didn't match. Try again.",
-              style: PbText.bodySmall.copyWith(color: PbColors.error)),
-        if (_error != null)
-          Text(_error!, style: PbText.bodySmall.copyWith(color: PbColors.error)),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: _resendIn > 0 || _busy ? null : _send,
-            child: Text(
-              _resendIn > 0 ? 'Resend code in 0:${_resendIn.toString().padLeft(2, '0')}' : 'Resend code',
-              style: PbText.link,
-            ),
-          ),
-        ),
-        if (_busy)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
-            child: Center(
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: PbColors.ink),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(PbRadii.field),
+                borderSide: const BorderSide(color: PbColors.ink, width: 2),
               ),
             ),
           ),
-      ];
+        ),
+      ],
+    ),
+    if (_error != null) ...[
+      const SizedBox(height: 10),
+      Text(_error!, style: PbText.bodySmall.copyWith(color: PbColors.error)),
+    ],
+    const SizedBox(height: 24),
+    PbButton(
+      label: 'Send code',
+      color: PbColors.ink,
+      loading: _busy,
+      onPressed: _valid.hasMatch(_number.text) && !_busy ? _send : null,
+    ),
+    const SizedBox(height: 16),
+    const Text(
+      'We only use your number for your account and charging requests.',
+      textAlign: TextAlign.center,
+      style: PbText.bodySmall,
+    ),
+  ];
+
+  List<Widget> _codeView() => [
+    const Text('Enter the code', style: PbText.h1),
+    const SizedBox(height: 8),
+    Text('Sent to $_shown', style: PbText.body),
+    const SizedBox(height: 28),
+    OtpField(
+      key: _otpKey,
+      hasError: _badCode,
+      enabled: !_busy,
+      onChanged: (_) {
+        if (_badCode) setState(() => _badCode = false);
+      },
+      onCompleted: _verify,
+    ),
+    const SizedBox(height: 14),
+    if (_badCode)
+      Text(
+        "That code didn't match. Try again.",
+        style: PbText.bodySmall.copyWith(color: PbColors.error),
+      ),
+    if (_error != null)
+      Text(_error!, style: PbText.bodySmall.copyWith(color: PbColors.error)),
+    const SizedBox(height: 8),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton(
+        onPressed: _resendIn > 0 || _busy ? null : _send,
+        child: Text(
+          _resendIn > 0
+              ? 'Resend code in 0:${_resendIn.toString().padLeft(2, '0')}'
+              : 'Resend code',
+          style: PbText.link,
+        ),
+      ),
+    ),
+    if (_busy)
+      const Padding(
+        padding: EdgeInsets.only(top: 12),
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: PbColors.ink,
+            ),
+          ),
+        ),
+      ),
+  ];
 }

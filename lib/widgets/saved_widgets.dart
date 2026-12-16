@@ -70,8 +70,11 @@ class _Chip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon,
-                  size: 15, color: selected ? Colors.white : PbColors.blue),
+              Icon(
+                icon,
+                size: 15,
+                color: selected ? Colors.white : PbColors.blue,
+              ),
               const SizedBox(width: 6),
               Text(
                 text,
@@ -151,8 +154,11 @@ class SavedRow extends StatelessWidget {
             ),
             const Padding(
               padding: EdgeInsets.all(10),
-              child: Icon(LucideIcons.chevronRight,
-                  size: 20, color: PbColors.muted),
+              child: Icon(
+                LucideIcons.chevronRight,
+                size: 20,
+                color: PbColors.muted,
+              ),
             ),
           ],
         ),

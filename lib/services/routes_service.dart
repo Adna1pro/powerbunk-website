@@ -17,8 +17,12 @@ String fmtDuration(int seconds) {
 /// A driving route: the line to draw, plus distance and time.
 /// [legSeconds] has one entry per leg (start → stop 1 → … → destination).
 class RouteResult {
-  const RouteResult(this.points, this.meters, this.seconds,
-      [this.legSeconds = const []]);
+  const RouteResult(
+    this.points,
+    this.meters,
+    this.seconds, [
+    this.legSeconds = const [],
+  ]);
 
   final List<LatLng> points;
   final int meters;
@@ -37,40 +41,47 @@ class RouteResult {
 /// Google Routes API (computeRoutes), driving only.
 class RoutesService {
   /// [via] = up to 3 stops on the way, in order.
-  Future<RouteResult> drive(LatLng from, LatLng to,
-      {List<LatLng> via = const []}) async {
+  Future<RouteResult> drive(
+    LatLng from,
+    LatLng to, {
+    List<LatLng> via = const [],
+  }) async {
     Map<String, Object> place(LatLng p) => {
-          'location': {
-            'latLng': {'latitude': p.latitude, 'longitude': p.longitude},
-          },
-        };
+      'location': {
+        'latLng': {'latitude': p.latitude, 'longitude': p.longitude},
+      },
+    };
     final res = await http
         .post(
-      Uri.parse('https://routes.googleapis.com/directions/v2:computeRoutes'),
-      headers: GoogleApi.headers(
-        json: true,
-        // Ask only for what we use: this keeps the call cheap.
-        fieldMask: 'routes.duration,routes.distanceMeters,'
-            'routes.polyline.encodedPolyline,routes.legs.duration',
-      ),
-      body: jsonEncode({
-        'origin': {
-          'location': {
-            'latLng': {
-              'latitude': from.latitude,
-              'longitude': from.longitude,
+          Uri.parse(
+            'https://routes.googleapis.com/directions/v2:computeRoutes',
+          ),
+          headers: GoogleApi.headers(
+            json: true,
+            // Ask only for what we use: this keeps the call cheap.
+            fieldMask:
+                'routes.duration,routes.distanceMeters,'
+                'routes.polyline.encodedPolyline,routes.legs.duration',
+          ),
+          body: jsonEncode({
+            'origin': {
+              'location': {
+                'latLng': {
+                  'latitude': from.latitude,
+                  'longitude': from.longitude,
+                },
+              },
             },
-          },
-        },
-        'destination': place(to),
-        if (via.isNotEmpty) 'intermediates': [for (final LatLng v in via) place(v)],
-        'travelMode': 'DRIVE',
-        // Live traffic, so drive times and arrival times are real.
-        'routingPreference': 'TRAFFIC_AWARE',
-        'languageCode': 'en-IN',
-        'units': 'METRIC',
-      }),
-    )
+            'destination': place(to),
+            if (via.isNotEmpty)
+              'intermediates': [for (final LatLng v in via) place(v)],
+            'travelMode': 'DRIVE',
+            // Live traffic, so drive times and arrival times are real.
+            'routingPreference': 'TRAFFIC_AWARE',
+            'languageCode': 'en-IN',
+            'units': 'METRIC',
+          }),
+        )
         .timeout(const Duration(seconds: 12));
 
     if (res.statusCode != 200) {
@@ -83,14 +94,16 @@ class RoutesService {
 
     // duration looks like "1234s"
     final String dur = (r['duration'] as String?) ?? '0s';
-    final int seconds = int.tryParse(dur.replaceAll('s', '').split('.').first) ?? 0;
+    final int seconds =
+        int.tryParse(dur.replaceAll('s', '').split('.').first) ?? 0;
     final int meters = (r['distanceMeters'] as num?)?.toInt() ?? 0;
-    final String encoded =
-        (r['polyline']?['encodedPolyline'] as String?) ?? '';
+    final String encoded = (r['polyline']?['encodedPolyline'] as String?) ?? '';
     if (encoded.isEmpty) throw Exception('Route has no line');
 
     int secs(Object? d) =>
-        int.tryParse(((d as String?) ?? '0s').replaceAll('s', '').split('.').first) ??
+        int.tryParse(
+          ((d as String?) ?? '0s').replaceAll('s', '').split('.').first,
+        ) ??
         0;
     final List<int> legs = [
       for (final Object? l in (r['legs'] as List?) ?? const [])

@@ -73,8 +73,8 @@ class StationIndex {
           .timeout(const Duration(seconds: 10));
       if (v.statusCode != 200) throw 'version.json ${v.statusCode}';
       final int remote =
-      ((jsonDecode(v.body) as Map<String, dynamic>)['version'] as num)
-          .toInt();
+          ((jsonDecode(v.body) as Map<String, dynamic>)['version'] as num)
+              .toInt();
       if (remote == _version && _all.isNotEmpty) {
         debugPrint('[index] up to date (v$_version)');
         return;
@@ -170,14 +170,14 @@ class StationIndex {
   /// The [limit] stations nearest to the point, nearest first.
   /// Give south/west/north/east to look only inside the visible map.
   List<StationHit> nearest(
-      double lat,
-      double lng, {
-        int limit = 50,
-        double? south,
-        double? west,
-        double? north,
-        double? east,
-      }) {
+    double lat,
+    double lng, {
+    int limit = 50,
+    double? south,
+    double? west,
+    double? north,
+    double? east,
+  }) {
     final bool boxed =
         south != null && west != null && north != null && east != null;
     final List<StationHit> hits = [];
@@ -202,7 +202,8 @@ class StationIndex {
 
   static double _km(double lat1, double lng1, double lat2, double lng2) {
     const double p = math.pi / 180;
-    final double a = 0.5 -
+    final double a =
+        0.5 -
         math.cos((lat2 - lat1) * p) / 2 +
         math.cos(lat1 * p) *
             math.cos(lat2 * p) *

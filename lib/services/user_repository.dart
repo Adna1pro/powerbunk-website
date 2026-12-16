@@ -5,8 +5,7 @@ import 'package:powerbunkhost/models/app_user.dart';
 import 'package:powerbunkhost/services/firestore_db.dart';
 
 class UserRepository {
-  UserRepository({FirebaseFirestore? db})
-      : _db = db ?? powerbunkDb();
+  UserRepository({FirebaseFirestore? db}) : _db = db ?? powerbunkDb();
 
   final FirebaseFirestore _db;
 
@@ -33,7 +32,8 @@ class UserRepository {
       AppNotification.newDoc(
         type: NotifType.completeProfile,
         title: 'Hey! Let us know you better',
-        body: 'Complete your profile with your name and email. '
+        body:
+            'Complete your profile with your name and email. '
             'It takes less than a minute.',
       ),
     );
@@ -68,7 +68,8 @@ class UserRepository {
           AppNotification.newDoc(
             type: NotifType.completeProfile,
             title: 'Hey! Let us know you better',
-            body: 'Complete your profile with your name. '
+            body:
+                'Complete your profile with your name. '
                 'It takes less than a minute.',
           ),
         );
@@ -117,9 +118,9 @@ class UserRepository {
   }, SetOptions(merge: true));
 
   /// Live updates: the UI rebuilds when the document changes.
-  Stream<AppUser?> watchUser(String uid) => _userRef(uid)
-      .snapshots()
-      .map((s) => s.exists ? AppUser.fromDoc(s) : null);
+  Stream<AppUser?> watchUser(String uid) => _userRef(
+    uid,
+  ).snapshots().map((s) => s.exists ? AppUser.fromDoc(s) : null);
   Stream<List<AppNotification>> watchNotifications(String uid) => _userRef(uid)
       .collection('notifications')
       .orderBy('createdAt', descending: true)
@@ -135,12 +136,12 @@ class UserRepository {
   /// Once both name and email exist, the "complete your profile"
   /// notification is removed automatically.
   Future<void> updateProfile(
-      String uid, {
-        required String name,
-        required String email,
-        String? photoUrl,
-        bool setPhoto = false,
-      }) async {
+    String uid, {
+    required String name,
+    required String email,
+    String? photoUrl,
+    bool setPhoto = false,
+  }) async {
     await _userRef(uid).update({
       'name': name,
       'email': email,
@@ -160,6 +161,7 @@ class UserRepository {
       await batch.commit();
     }
   }
+
   /// Host switch "Accepting requests".
   Future<void> setAccepting(String uid, bool on) =>
       _userRef(uid).set({'accepting': on}, SetOptions(merge: true));

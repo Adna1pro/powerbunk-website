@@ -19,7 +19,8 @@ class EngagementRepository {
     final String? uid = FirebaseAuth.instance.currentUser?.uid;
     if (!s.isPowerbunk || uid == null || s.hostUid == uid) return;
     final DateTime n = DateTime.now();
-    final String day = '${n.year}${n.month.toString().padLeft(2, '0')}'
+    final String day =
+        '${n.year}${n.month.toString().padLeft(2, '0')}'
         '${n.day.toString().padLeft(2, '0')}';
     final String id = '${uid}_${day}_$kind';
     if (!_done.add('${s.chargerId}/$id')) return;
@@ -30,11 +31,11 @@ class EngagementRepository {
           .collection('events')
           .doc(id)
           .set({
-        'uid': uid,
-        'day': day,
-        'kind': kind,
-        'at': FieldValue.serverTimestamp(),
-      });
+            'uid': uid,
+            'day': day,
+            'kind': kind,
+            'at': FieldValue.serverTimestamp(),
+          });
     } catch (e) {
       // Already counted today (the rules refuse a second write): fine.
       debugPrint('[engagement] $kind: $e');

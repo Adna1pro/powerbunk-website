@@ -105,7 +105,9 @@ class _LocationScreenState extends State<LocationScreen>
       if (added) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Charger added. Add its details so drivers can find it.'),
+            content: Text(
+              'Charger added. Add its details so drivers can find it.',
+            ),
           ),
         );
       }
@@ -194,7 +196,7 @@ class _LocationScreenState extends State<LocationScreen>
         step: 3,
         title: 'Where is your charging space?',
         description:
-        'Confirm the location where your charger or socket is available.',
+            'Confirm the location where your charger or socket is available.',
         onBack: s.back,
         cta: PbButton(
           label: 'Confirm location',
@@ -217,11 +219,11 @@ class _LocationScreenState extends State<LocationScreen>
               alignment: Alignment.topCenter,
               child: matches.isEmpty
                   ? (s.searchError == null
-                  ? const SizedBox(width: double.infinity)
-                  : Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(s.searchError!, style: PbText.message),
-              ))
+                        ? const SizedBox(width: double.infinity)
+                        : Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Text(s.searchError!, style: PbText.message),
+                          ))
                   : _Results(matches: matches, onPick: _pick),
             ),
             LocationMap(
@@ -367,8 +369,11 @@ class _Results extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.mapPin,
-                      size: 17, color: PbColors.indigo),
+                  const Icon(
+                    LucideIcons.mapPin,
+                    size: 17,
+                    color: PbColors.indigo,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(

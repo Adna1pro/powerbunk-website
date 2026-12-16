@@ -27,7 +27,6 @@ import 'package:powerbunkhost/state/onboarding_state.dart';
 import 'package:powerbunkhost/widgets/auth_gate.dart';
 import 'package:provider/provider.dart';
 
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -76,7 +75,8 @@ class PowerbunkHostApp extends StatelessWidget {
         Provider<SessionRepository>(create: (_) => SessionRepository()),
         Provider<RequestRepository>(create: (_) => RequestRepository()),
         Provider<PublicChargerRepository>(
-            create: (_) => PublicChargerRepository()),
+          create: (_) => PublicChargerRepository(),
+        ),
         Provider<OcmService>(create: (_) => OcmService()),
         Provider<GoogleEvService>(create: (_) => GoogleEvService()),
         Provider<EngagementRepository>(create: (_) => EngagementRepository()),
@@ -92,8 +92,9 @@ class PowerbunkHostApp extends StatelessWidget {
             chargers: ctx.read<ChargerRepository>(),
             // AuthGate moves this to the phone screen or the dashboard once
             // the account is loaded.
-            initialStep:
-            startLoggedIn ? OnboardingStep.dashboard : OnboardingStep.phone,
+            initialStep: startLoggedIn
+                ? OnboardingStep.dashboard
+                : OnboardingStep.phone,
           ),
         ),
       ],
@@ -106,4 +107,3 @@ class PowerbunkHostApp extends StatelessWidget {
     );
   }
 }
-

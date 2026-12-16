@@ -83,18 +83,21 @@ class ImpactRates {
     VehicleType.car => 7,
     VehicleType.twoWheeler => 30,
     VehicleType.threeWheeler => 12,
+    VehicleType.commercial => 5,
   };
 
   static double petrolKmPerLitre(VehicleType t) => switch (t) {
     VehicleType.car => 15,
     VehicleType.twoWheeler => 45,
     VehicleType.threeWheeler => 25,
+    VehicleType.commercial => 12,
   };
 
   static String petrolWhat(VehicleType t) => switch (t) {
     VehicleType.car => 'a petrol car',
     VehicleType.twoWheeler => 'a petrol scooter',
     VehicleType.threeWheeler => 'a petrol auto',
+    VehicleType.commercial => 'a petrol van',
   };
 }
 

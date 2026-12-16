@@ -33,12 +33,12 @@ class OpenHours {
   }
 
   Map<String, Object> toMap() => {
-        'mode': mode,
-        'days': days.toList()..sort(),
-        'allDay': allDay,
-        'from': from,
-        'to': to,
-      };
+    'mode': mode,
+    'days': days.toList()..sort(),
+    'allDay': allDay,
+    'from': from,
+    'to': to,
+  };
 
   /// true / false, or null when the host takes requests any time (flex).
   bool? isOpenAt(DateTime t) {

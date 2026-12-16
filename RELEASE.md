@@ -58,13 +58,17 @@ Never commit `env.json`, `android/key.properties`, any `.jks`, or
 ## 1b. After this update (filters, Green impact, icon)
 
 1. Publish the new Firestore rules (adds `users/{uid}/sessions` for logged
-   charges): `firebase deploy --only firestore:rules`, or paste
+   charges, and the "Van & truck" vehicle type): `firebase deploy --only firestore:rules`, or paste
    `firestore.rules` into Console → Firestore (database `powerbunk`) →
    Rules → Publish.
 2. Regenerate the launcher icons from `assets/brand`:
    `dart run flutter_launcher_icons` (and `dart run flutter_native_splash:create`
    so the Android 12 splash uses the new logo size).
-3. Petrol price for Green impact lives in `lib/models/charge_session.dart`
+3. Brand logos (Add vehicle, My vehicles): get a free client ID at
+   brandfetch.com/developers and add `"BRANDFETCH_CLIENT_ID"` to env.json.
+   Without it the app shows initials badges. Logos must load from
+   Brandfetch's CDN (their terms); don't download them into the app.
+4. Petrol price for Green impact lives in `lib/models/charge_session.dart`
    (`ImpactRates.petrolPerLitre`). Update it when fuel prices change.
 
 ## 2. Each release

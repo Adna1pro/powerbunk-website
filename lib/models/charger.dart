@@ -135,7 +135,9 @@ class Charger {
     // Details can be added straight after listing (no waiting for review):
     // the team checks everything once, after the details are sent.
     if (status == underReview && !done) {
-      return hasDraft ? ChargerStage.detailsInProgress : ChargerStage.addDetails;
+      return hasDraft
+          ? ChargerStage.detailsInProgress
+          : ChargerStage.addDetails;
     }
     if (status == approved) {
       if (!done) {
@@ -157,8 +159,7 @@ class Charger {
     ChargerStage.addDetails => status == approved ? 'Approved' : 'Add details',
     ChargerStage.detailsInProgress => 'Details in progress',
     ChargerStage.finalCheck => 'Final check',
-    ChargerStage.verified =>
-    notifiedStage == 'live' ? 'Paused' : 'Verified',
+    ChargerStage.verified => notifiedStage == 'live' ? 'Paused' : 'Verified',
     ChargerStage.live => 'Live',
     ChargerStage.changesNeeded => 'Changes needed',
     ChargerStage.rejected => 'Not approved',
@@ -186,11 +187,13 @@ class Charger {
     final d = doc.data() ?? {};
     final ts = d['createdAt'];
     final Object? det = d['details'];
-    final Map<String, dynamic> dm =
-    det is Map ? Map<String, dynamic>.from(det) : const {};
+    final Map<String, dynamic> dm = det is Map
+        ? Map<String, dynamic>.from(det)
+        : const {};
     // Phase 2 keeps price and guns per charger: details.chargers[0].
     final Object? list = dm['chargers'];
-    final Map<String, dynamic> c0 = list is List && list.isNotEmpty && list.first is Map
+    final Map<String, dynamic> c0 =
+        list is List && list.isNotEmpty && list.first is Map
         ? Map<String, dynamic>.from(list.first as Map)
         : dm;
     final Object? rawPrice = c0['price'] ?? dm['price'];
@@ -213,7 +216,7 @@ class Charger {
     return Charger(
       id: doc.id,
       kind: ChargerKind.values.firstWhere(
-            (k) => k.name == d['kind'],
+        (k) => k.name == d['kind'],
         orElse: () => ChargerKind.evCharger,
       ),
       property: (d['property'] as String?) ?? 'individual',

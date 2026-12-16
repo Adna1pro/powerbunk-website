@@ -19,6 +19,10 @@ Set<Marker> buildChargeMarkers({
   required ValueChanged<Charger> onChargerInfoTap,
   required BitmapDescriptor? stationIcon,
   required List<StationHit> pinHits,
+  // The pin for each station (selected, free now, trip stop). Null = not
+  // drawn yet (icons still loading).
+  required BitmapDescriptor? Function(StationHit h) iconFor,
+  String? selectedStationId,
   required ValueChanged<StationHit> onStationTap,
   required List<MapCluster> clusters,
   required Map<int, BitmapDescriptor> clusterIcons,
@@ -44,12 +48,17 @@ Set<Marker> buildChargeMarkers({
           ),
           onTap: () => onChargerTap(c),
         ),
-    if (stationIcon != null)
-      for (final StationHit h in pinHits)
+    for (final StationHit h in pinHits)
+      if (iconFor(h) case final BitmapDescriptor icon)
         Marker(
           markerId: MarkerId('st_${h.station.id}'),
           position: LatLng(h.station.lat, h.station.lng),
-          icon: stationIcon,
+          icon: icon,
+          // The pin's tip, not the bottom of its shadow.
+          anchor: const Offset(0.5, 0.94),
+          zIndexInt: h.station.id == selectedStationId ? 10 : 1,
+          // We move the camera ourselves (to make room for the card).
+          consumeTapEvents: true,
           onTap: () => onStationTap(h),
         ),
     for (final MapCluster c in clusters)

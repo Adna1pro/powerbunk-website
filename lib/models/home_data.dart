@@ -34,9 +34,9 @@ class HomeData {
 
   /// Chargers with a driver right now (an accepted request).
   Set<String> get busyIds => {
-        for (final ChargeRequest r in requests)
-          if (r.status == RequestStatus.accepted && r.isOpen) r.chargerId,
-      };
+    for (final ChargeRequest r in requests)
+      if (r.status == RequestStatus.accepted && r.isOpen) r.chargerId,
+  };
 
   bool get isEmpty => !loading && !hasError && chargers.isEmpty;
   int get approvedCount => chargers.where((c) => c.isApproved).length;

@@ -32,6 +32,7 @@ import 'package:powerbunkhost/services/search_history.dart';
 import 'package:powerbunkhost/widgets/compass_icon.dart';
 import 'package:powerbunkhost/widgets/map_controls.dart';
 import 'package:powerbunkhost/widgets/me_marker.dart';
+import 'package:powerbunkhost/features/charge/station_callout.dart';
 import 'package:powerbunkhost/features/charge/trip_panel.dart';
 import 'package:powerbunkhost/services/google_ev_service.dart';
 import 'package:powerbunkhost/services/engagement_repository.dart';
@@ -190,6 +191,19 @@ class _ChargeTabState extends State<ChargeTab> {
   bool _originIsMe = false;
   StationHit? _pickedStation;
   BitmapDescriptor? _stationIcon;
+  final Map<String, BitmapDescriptor> _pins = {}; // see _loadPins
+
+  // The picked charger's card floats over the map, right above its pin.
+  final ValueNotifier<int> _camTick = ValueNotifier<int>(0);
+  late final Listenable _camOrSheet = Listenable.merge([_camTick, _extent]);
+  final GlobalKey _chromeKey = GlobalKey(); // search bar + filter row
+  StationHit? _calloutFor; // what the card shows (kept while it fades out)
+  String? _landedId; // the camera reached this charger: pop its card
+  bool _detailOpen = false; // full details are up in the drawer
+  double _returnSize = 0.40; // drawer size to go back to on close
+  int _flySeq = 0;
+  Offset _pinFix = Offset.zero; // our maths vs where the map drew the pin
+  Size _mapSize = Size.zero;
   List<MapCluster> _clusters = const [];
   Set<String> _inCluster = const {};
   final Map<int, BitmapDescriptor> _clusterIcons = {};
@@ -269,9 +283,7 @@ class _ChargeTabState extends State<ChargeTab> {
     buildMeMarkerIcon(beam: true).then((i) {
       if (mounted) setState(() => _beamIcon = i);
     });
-    buildStationPinIcon().then((i) {
-      if (mounted) setState(() => _stationIcon = i);
-    });
+    _loadPins();
     _locate().then(_afterFirstLocate);
   }
 
@@ -296,6 +308,7 @@ class _ChargeTabState extends State<ChargeTab> {
     _pubSub?.cancel();
     _myReqSub?.cancel();
     _sheetCtl.dispose();
+    _camTick.dispose();
     _idleTimer?.cancel();
     _index.revision.removeListener(_onIndexChanged);
     _speech.cancel();
@@ -597,7 +610,9 @@ class _ChargeTabState extends State<ChargeTab> {
   /// The map is cut into squares about 48 px wide; 2+ stations in one
   /// square become one numbered bubble.
   Future<void> _rebuildClusters() async {
-    final bool on = _cam.zoom < _clusterBelowZoom && _stations.length > 1;
+    // A trip shows its own short list of pins: no bubbles.
+    final bool on =
+        _dest == null && _cam.zoom < _clusterBelowZoom && _stations.length > 1;
     if (!on) {
       if (_clusters.isNotEmpty && mounted) {
         setState(() {
@@ -642,26 +657,251 @@ class _ChargeTabState extends State<ChargeTab> {
 
   /// The map stopped moving: wait a moment, then refresh the visible list.
   void _onIdle() {
+    if (_calloutFor != null) _calibrate();
     _idleTimer?.cancel();
     _idleTimer = Timer(const Duration(milliseconds: 250), _refreshVisible);
   }
 
-  void _pickStation(StationHit h, {bool move = false}) {
+  /// A charger was picked (pin, list or search): the drawer drops, the
+  /// camera flies to it, then its card pops up next to the pin.
+  void _pickStation(StationHit h) {
+    final bool same = _pickedStation?.station.id == h.station.id;
+    if (_pickedStation == null) {
+      _returnSize = _extent.value > 0.3 ? 0.40 : 0.16;
+    }
     setState(() {
       _pickedStation = h;
       _selectedId = h.station.id;
-      if (move) _follow = FollowMode.free;
+      _follow = FollowMode.free;
+      _detailOpen = false;
+      if (!same) _landedId = null;
     });
     _engage.log(h.station, 'view');
-    _showDrawer();
-    if (move) {
-      _map?.animateCamera(
-        CameraUpdate.newLatLngZoom(
-          LatLng(h.station.lat, h.station.lng),
-          math.max(_cam.zoom, 14.5),
-        ),
+    if (_sheetCtl.isAttached && _sheetCtl.size > 0.17) {
+      _sheetCtl.animateTo(
+        0.16,
+        duration: PbMotion.sheet,
+        curve: PbMotion.curve,
       );
     }
+    final int seq = ++_flySeq;
+    // A search keyboard is closing: the map grows back first.
+    final bool kb = View.of(context).viewInsets.bottom > 0;
+    Future<void>.delayed(
+      kb ? const Duration(milliseconds: 350) : Duration.zero,
+    ).then((_) => WidgetsBinding.instance.endOfFrame).then((_) => _flyTo(seq));
+  }
+
+  /// One smooth camera move that lands the pin in the open part of the
+  /// map, centred, with room above it for the card.
+  Future<void> _flyTo(int seq) async {
+    final GoogleMapController? m = _map;
+    final StationHit? h = _pickedStation;
+    if (!mounted || seq != _flySeq || m == null || h == null) return;
+    if (_mapSize.isEmpty) return;
+    final double zoom = math.max(_cam.zoom, 15.5);
+    final double y = math.min(
+      _chromeBottom() + kCalloutRoom + kSelectedPinHeight,
+      _mapSize.height * 0.84 - 28, // just above the low drawer
+    );
+    final LatLng target = cameraTargetFor(
+      LatLng(h.station.lat, h.station.lng),
+      Offset(_mapSize.width / 2, y),
+      zoom: zoom,
+      bearing: _cam.bearing,
+      centre: _mapCentre,
+    );
+    final Duration d = Duration(
+      milliseconds: (zoom - _cam.zoom).abs() > 3 ? 900 : 650,
+    );
+    await m.animateCamera(
+      CameraUpdate.newCameraPosition(
+        CameraPosition(target: target, zoom: zoom, bearing: _cam.bearing),
+      ),
+      duration: d,
+    );
+    await Future<void>.delayed(d);
+    if (!mounted || seq != _flySeq) return;
+    if (_pickedStation?.station.id != h.station.id) return;
+    setState(() {
+      _calloutFor = _pickedStation;
+      _landedId = h.station.id;
+    });
+    _calibrate();
+  }
+
+  /// Unpicks the charger: its card fades and the drawer comes back.
+  void _clearPick() {
+    final bool had = _pickedStation != null;
+    setState(() {
+      _pickedStation = null;
+      _selectedId = null;
+      _detailOpen = false;
+    });
+    if (had && _sheetCtl.isAttached) {
+      _sheetCtl.animateTo(
+        _returnSize,
+        duration: PbMotion.sheet,
+        curve: PbMotion.curve,
+      );
+    }
+  }
+
+  /// "More details": the full card in the drawer.
+  void _openDetails() {
+    setState(() => _detailOpen = true);
+    final ScrollController? sc = _sheetScroll;
+    if (sc != null && sc.hasClients && sc.offset > 0) sc.jumpTo(0);
+    if (_sheetCtl.isAttached) {
+      _sheetCtl.animateTo(
+        0.85,
+        duration: PbMotion.sheet,
+        curve: PbMotion.curve,
+      );
+    }
+  }
+
+  /// The charger pins: plain, free now, picked, and trip stops 1..3.
+  Future<void> _loadPins() async {
+    final Map<String, BitmapDescriptor> m = {
+      'n': await buildStationPinIcon(),
+      'f': await buildStationPinIcon(free: true),
+      'sn': await buildStationPinIcon(selected: true),
+      'sf': await buildStationPinIcon(selected: true, free: true),
+      for (int i = 1; i <= _maxStops; i++) ...{
+        'stop$i': await buildStationPinIcon(stop: i),
+        'sstop$i': await buildStationPinIcon(stop: i, selected: true),
+      },
+    };
+    if (!mounted) return;
+    setState(() {
+      _pins.addAll(m);
+      _stationIcon = m['n'];
+    });
+  }
+
+  BitmapDescriptor? _iconFor(StationHit h) {
+    final String id = h.station.id;
+    final String sel = id == _pickedStation?.station.id ? 's' : '';
+    final int stop = _via.indexWhere((v) => v.stationId == id);
+    if (stop >= 0) return _pins['${sel}stop${stop + 1}'];
+    return _pins['$sel${(h.station.freeNow ?? 0) > 0 ? 'f' : 'n'}'];
+  }
+
+  double get _padTop => _dest != null ? 150.0 + 50.0 * _via.length : 110;
+
+  /// Middle of the map's padded area: where the camera target is drawn.
+  Offset get _mapCentre {
+    final double h = _mapSize.height;
+    final double bottom = _padBottom ?? h * 0.40;
+    return Offset(_mapSize.width / 2, _padTop + (h - _padTop - bottom) / 2);
+  }
+
+  /// Bottom edge of the search bar (or trip panel) and filter row.
+  double _chromeBottom() {
+    final RenderObject? r = _chromeKey.currentContext?.findRenderObject();
+    final double top = MediaQuery.paddingOf(context).top + 12;
+    return r is RenderBox && r.hasSize ? top + r.size.height : top + 150;
+  }
+
+  Offset? _pinOnScreen() {
+    final StationHit? h = _calloutFor;
+    if (h == null || _mapSize.isEmpty) return null;
+    final LatLng p = LatLng(h.station.lat, h.station.lng);
+    return mapScreenOf(p, _cam, _mapCentre) + _pinFix;
+  }
+
+  /// Lines our maths up with where the map really drew the pin.
+  Future<void> _calibrate() async {
+    final GoogleMapController? m = _map;
+    final StationHit? h = _calloutFor;
+    if (m == null || h == null) return;
+    final LatLng p = LatLng(h.station.lat, h.station.lng);
+    try {
+      final ScreenCoordinate sc = await m.getScreenCoordinate(p);
+      if (!mounted) return;
+      // Android answers in device pixels, iOS in points.
+      final double k = defaultTargetPlatform == TargetPlatform.android
+          ? MediaQuery.devicePixelRatioOf(context)
+          : 1;
+      final Offset fix =
+          Offset(sc.x / k, sc.y / k) - mapScreenOf(p, _cam, _mapCentre);
+      if (fix.distance < 120 && (fix - _pinFix).distance > 1) {
+        _pinFix = fix;
+        _camTick.value++;
+      }
+    } catch (e) {
+      debugPrint('[callout] $e');
+    }
+  }
+
+  bool get _calloutShowing {
+    final String? id = _pickedStation?.station.id;
+    return id != null &&
+        id == _landedId &&
+        id == _calloutFor?.station.id &&
+        !_detailOpen;
+  }
+
+  /// The picked charger's card, its pointer on the pin. Hidden while the
+  /// pin is off the open part of the map.
+  Widget _callout(BoxConstraints box) {
+    final StationHit h = _calloutFor!;
+    final Station s = h.station;
+    final double w = math.min(box.maxWidth - 32, 360);
+    final Offset? pt = _pinOnScreen();
+    final bool show =
+        _calloutShowing &&
+        pt != null &&
+        pt.dx > 0 &&
+        pt.dx < box.maxWidth &&
+        pt.dy > _chromeBottom() + 24 &&
+        pt.dy < box.maxHeight * (1 - _extent.value) + 8;
+    final Offset p = pt ?? Offset(box.maxWidth / 2, box.maxHeight / 2);
+    final ({double left, double pointerX}) at = calloutPlacement(
+      pinX: p.dx,
+      width: w,
+      mapWidth: box.maxWidth,
+    );
+    final bool isStop = _via.any((v) => v.stationId == s.id);
+    return Stack(
+      children: [
+        Positioned(
+          left: at.left,
+          width: w,
+          bottom: box.maxHeight - p.dy + kSelectedPinHeight + 2,
+          child: CalloutPop(
+            key: ValueKey<String>(s.id),
+            visible: show,
+            pointer: at.pointerX / w * 2 - 1,
+            onHidden: () {
+              if (mounted && _pickedStation?.station.id != s.id) {
+                setState(() => _calloutFor = null);
+              }
+            },
+            child: StationCallout(
+              station: s,
+              distance:
+                  _distanceTo(LatLng(s.lat, s.lng)) ??
+                  (h.km > 0 ? fmtKm(h.km) : null),
+              pointerX: at.pointerX,
+              onClose: _clearPick,
+              onDirections: () => _directionsTo(s),
+              onDetails: _openDetails,
+              saved: _saved.containsKey(s.id),
+              onSave: () => _saveStation(s),
+              onRequest: s.isPowerbunk
+                  ? () => openRequestCharge(context, s)
+                  : null,
+              onAddStop: _dest != null && (isStop || _via.length < _maxStops)
+                  ? () => _toggleStop(h)
+                  : null,
+              isStop: isStop,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   /// "Tata Power" from a search: only that operator's chargers in the list.
@@ -1407,7 +1647,7 @@ class _ChargeTabState extends State<ChargeTab> {
           st.lng,
         ) /
         1000;
-    _pickStation(StationHit(st, km), move: true);
+    _pickStation(StationHit(st, km));
   }
 
   List<Widget> _savedRows() {
@@ -1635,7 +1875,6 @@ class _ChargeTabState extends State<ChargeTab> {
               ) /
               1000,
         ),
-        move: true,
       );
       return;
     }
@@ -1697,8 +1936,9 @@ class _ChargeTabState extends State<ChargeTab> {
     if (it.freeNow) f = f.copyWith(freeNow: true);
     if (it.openNow) f = f.copyWith(openNow: true);
     if (it.minRating != null) f = f.copyWith(minRating: it.minRating);
-    if (it.places.isNotEmpty)
+    if (it.places.isNotEmpty) {
       f = f.copyWith(places: {...f.places, ...it.places});
+    }
     if (it.vehicles.isNotEmpty) {
       f = f.copyWith(vehicles: {...f.vehicles, ...it.vehicles});
     }
@@ -1820,15 +2060,40 @@ class _ChargeTabState extends State<ChargeTab> {
 
   // ---------- build ----------
 
-  /// Stations to draw as single pins: not inside a bubble, capped.
+  /// Stations to draw as single pins. In a trip: only the chosen stops, or
+  /// (before any) the open list: near the destination or on the way.
+  /// Elsewhere: what's in view, minus bubbles. The picked one always shows.
   List<StationHit> get _pinHits {
     final List<StationHit> out = [];
-    for (final StationHit h in _stations) {
-      if (_inCluster.contains(h.station.id)) continue;
-      if (_f.active && !_f.matchesStation(h.station)) continue;
-      out.add(h);
-      if (out.length >= _pinCap) break;
+    if (_dest != null) {
+      for (final TripPoint v in _via) {
+        final Station? st = v.stationId == null
+            ? null
+            : _index.byId(v.stationId!);
+        if (st != null) out.add(StationHit(st, 0));
+      }
+      if (out.isEmpty) {
+        for (final NearItem it
+            in _placeTab == 1 ? _alongRoute() : _nearDest()) {
+          if (it.hit != null) out.add(it.hit!);
+          if (out.length >= _pinCap) break;
+        }
+      }
+      final String? destId = _dest!.stationId;
+      final Station? ds = destId == null ? null : _index.byId(destId);
+      if (ds != null && !out.any((h) => h.station.id == ds.id)) {
+        out.add(StationHit(ds, 0));
+      }
+    } else {
+      for (final StationHit h in _stations) {
+        if (_inCluster.contains(h.station.id)) continue;
+        if (_f.active && !_f.matchesStation(h.station)) continue;
+        out.add(h);
+        if (out.length >= _pinCap) break;
+      }
     }
+    final StationHit? p = _pickedStation;
+    if (p != null && !out.any((h) => h.station.id == p.station.id)) out.add(p);
     return out;
   }
 
@@ -1843,8 +2108,10 @@ class _ChargeTabState extends State<ChargeTab> {
       onChargerInfoTap: widget.onEdit,
       stationIcon: _stationIcon,
       pinHits: _pinHits,
+      iconFor: _iconFor,
+      selectedStationId: _pickedStation?.station.id,
       onStationTap: _pickStation,
-      clusters: _clusters,
+      clusters: _dest != null ? const [] : _clusters,
       clusterIcons: _clusterIcons,
       onClusterTap: (c) => _map?.animateCamera(
         CameraUpdate.newLatLngZoom(
@@ -1872,220 +2139,264 @@ class _ChargeTabState extends State<ChargeTab> {
         if (!didPop && widget.active) _stepBack();
       },
       child: LayoutBuilder(
-        builder: (context, box) => Stack(
-          children: [
-            Positioned.fill(
-              child: Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerMove: (e) {
-                  if (e.delta.distance > 1.5) _dropFollow();
-                },
-                child: GoogleMap(
-                  initialCameraPosition: _cam,
-                  onMapCreated: (c) {
-                    _map = c;
-                    _frameIfReady();
+        builder: (context, box) {
+          _mapSize = box.biggest;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerMove: (e) {
+                    if (e.delta.distance > 1.5) _dropFollow();
                   },
-                  onCameraMove: (pos) {
-                    _cam = pos;
-                    if ((pos.bearing - _bearing.value).abs() > 0.5) {
-                      _bearing.value = pos.bearing;
-                    }
-                  },
-                  onCameraIdle: _onIdle,
-                  markers: _markers,
-                  polylines: buildRoutePolylines(_route),
-                  mapType: _mapType,
-                  trafficEnabled: _traffic,
-                  padding: EdgeInsets.only(
-                    top: _dest != null ? 150.0 + 50.0 * _via.length : 110,
-                    bottom: _padBottom ?? box.maxHeight * 0.40,
+                  child: GoogleMap(
+                    initialCameraPosition: _cam,
+                    onMapCreated: (c) {
+                      _map = c;
+                      _frameIfReady();
+                    },
+                    onCameraMove: (pos) {
+                      _cam = pos;
+                      if (_calloutFor != null) _camTick.value++;
+                      if ((pos.bearing - _bearing.value).abs() > 0.5) {
+                        _bearing.value = pos.bearing;
+                      }
+                    },
+                    onCameraIdle: _onIdle,
+                    markers: _markers,
+                    polylines: buildRoutePolylines(_route),
+                    mapType: _mapType,
+                    trafficEnabled: _traffic,
+                    padding: EdgeInsets.only(
+                      top: _padTop,
+                      bottom: _padBottom ?? box.maxHeight * 0.40,
+                    ),
+                    // We draw our own dot with a heading beam (see _markers).
+                    myLocationEnabled: false,
+                    myLocationButtonEnabled: false,
+                    zoomControlsEnabled: false,
+                    mapToolbarEnabled: false,
+                    compassEnabled: false,
+                    rotateGesturesEnabled: !_northLock,
+                    tiltGesturesEnabled: false,
+                    onTap: (_) {
+                      _searchFocus.unfocus();
+                      if (_pickedStation != null) {
+                        _clearPick();
+                      } else if (_selectedId != null) {
+                        setState(() => _selectedId = null);
+                      }
+                    },
+                    onLongPress: _dropPin,
                   ),
-                  // We draw our own dot with a heading beam (see _markers).
-                  myLocationEnabled: false,
-                  myLocationButtonEnabled: false,
-                  zoomControlsEnabled: false,
-                  mapToolbarEnabled: false,
-                  compassEnabled: false,
-                  rotateGesturesEnabled: !_northLock,
-                  tiltGesturesEnabled: false,
-                  onTap: (_) {
-                    _searchFocus.unfocus();
-                    if (_selectedId != null || _pickedStation != null) {
-                      setState(() {
-                        _selectedId = null;
-                        _pickedStation = null;
+                ),
+              ),
+
+              // The picked charger's card, right above its pin.
+              if (_calloutFor != null)
+                Positioned.fill(
+                  child: ListenableBuilder(
+                    listenable: _camOrSheet,
+                    builder: (context, _) => _callout(box),
+                  ),
+                ),
+
+              // Draggable "Chargers nearby" sheet.
+              Positioned.fill(
+                child: NotificationListener<DraggableScrollableNotification>(
+                  onNotification: (n) {
+                    final bool down = n.extent < _extent.value - 0.001;
+                    _extent.value = n.extent;
+                    // Details dragged back down: the card returns to the map.
+                    if (_detailOpen && down && n.extent < 0.3) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted && _detailOpen) {
+                          setState(() => _detailOpen = false);
+                        }
                       });
                     }
+                    // Update the map padding only after the sheet stops moving.
+                    _padTimer?.cancel();
+                    _padTimer = Timer(const Duration(milliseconds: 150), () {
+                      // Held while a charger is picked: a padding change
+                      // would jump the map under its card.
+                      if (!mounted || _pickedStation != null) return;
+                      final double p = box.maxHeight * math.min(n.extent, 0.40);
+                      if ((p - (_padBottom ?? 0)).abs() > 1) {
+                        setState(() => _padBottom = p);
+                      }
+                    });
+                    return false;
                   },
-                  onLongPress: _dropPin,
-                ),
-              ),
-            ),
-
-            // Draggable "Chargers nearby" sheet.
-            Positioned.fill(
-              child: NotificationListener<DraggableScrollableNotification>(
-                onNotification: (n) {
-                  _extent.value = n.extent;
-                  // Update the map padding only after the sheet stops moving.
-                  _padTimer?.cancel();
-                  _padTimer = Timer(const Duration(milliseconds: 150), () {
-                    if (!mounted) return;
-                    final double p = box.maxHeight * math.min(n.extent, 0.40);
-                    if ((p - (_padBottom ?? 0)).abs() > 1) {
-                      setState(() => _padBottom = p);
-                    }
-                  });
-                  return false;
-                },
-                child: DraggableScrollableSheet(
-                  controller: _sheetCtl,
-                  initialChildSize: 0.40,
-                  minChildSize: 0.16,
-                  maxChildSize: 0.85,
-                  snap: true,
-                  snapSizes: const [0.16, 0.40, 0.85],
-                  builder: (context, sc) {
-                    _sheetScroll = sc;
-                    return _sheet(sc);
-                  },
-                ),
-              ),
-            ),
-
-            // Right-hand control stack: layers, compass, locate.
-            // It follows the sheet and hides when the sheet is high.
-            ValueListenableBuilder<double>(
-              valueListenable: _extent,
-              builder: (context, e, _) => Positioned(
-                right: 16,
-                bottom: box.maxHeight * e + 12,
-                child: IgnorePointer(
-                  ignoring: e > 0.6,
-                  child: AnimatedOpacity(
-                    duration: PbMotion.quick,
-                    opacity: e > 0.6 ? 0 : 1,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        MapControlButton(
-                          icon: LucideIcons.layers,
-                          label: 'Map layers',
-                          active: _mapType != MapType.normal || _traffic,
-                          onTap: _openLayers,
-                        ),
-                        const SizedBox(height: 10),
-                        ValueListenableBuilder<double>(
-                          valueListenable: _bearing,
-                          builder: (context, b, _) => MapControlButton(
-                            label: _northLock
-                                ? 'Unlock north'
-                                : 'Lock map to north',
-                            onTap: _toggleNorthLock,
-                            child: CompassIcon(bearing: b, locked: _northLock),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        MapControlButton(
-                          icon: _follow == FollowMode.heading
-                              ? LucideIcons.navigation
-                              : _follow == FollowMode.centered
-                              ? LucideIcons.locateFixed
-                              : LucideIcons.locate,
-                          label: 'Use current location',
-                          active: _follow != FollowMode.free,
-                          onTap: _onLocate,
-                        ),
-                      ],
-                    ),
+                  child: DraggableScrollableSheet(
+                    controller: _sheetCtl,
+                    initialChildSize: 0.40,
+                    minChildSize: 0.16,
+                    maxChildSize: 0.85,
+                    snap: true,
+                    snapSizes: const [0.16, 0.40, 0.85],
+                    builder: (context, sc) {
+                      _sheetScroll = sc;
+                      return _sheet(sc);
+                    },
                   ),
                 ),
               ),
-            ),
 
-            // Floating search bar + drop-down.
-            Positioned(
-              top: top + 12,
-              left: 16,
-              right: 16,
-              child: Column(
-                children: [
-                  if (_editing != _Edit.none)
-                    _editBar()
-                  else if (_dest != null)
-                    TripPanel(
-                      from: _from.label,
-                      to: _dest!.label,
-                      stops: [
-                        for (int i = 0; i < _via.length; i++) _stopLabel(i),
-                      ],
-                      onBack: _exitTrip,
-                      onEditFrom: () => _startEdit(_Edit.from),
-                      onEditTo: () => _startEdit(_Edit.to),
-                      onEditStop: (i) => _startEdit(_Edit.stop, i),
-                      onRemoveStop: (i) {
-                        setState(() => _via = [..._via]..removeAt(i));
-                        _drive();
-                      },
-                      onSwap: _swap,
-                      onAddStop: _via.length >= _maxStops
-                          ? null
-                          : () => _startEdit(_Edit.newStop),
-                    )
-                  else
-                    ChargeSearchBar(
-                      controller: _search,
-                      focusNode: _searchFocus,
-                      data: widget.data,
-                      listening: _listening,
-                      onChanged: _onQuery,
-                      onSubmitted: _smartSearch,
-                      onVoice: _toggleVoice,
-                      onClear: () {
-                        _search.clear();
-                        _onQuery('');
-                      },
-                      // Hook: later this opens the Support screen.
-                      onLogoTap: () => SupportLauncher.open?.call(),
-                      onBell: widget.onBell,
-                      onProfile: widget.onProfile,
-                    ),
-                  if (!_searchFocus.hasFocus && _editing == _Edit.none) ...[
-                    const SizedBox(height: 10),
-                    ChargeFilterRow(
-                      filters: _filters,
-                      onOpenAll: _openFilters,
-                      tag: _operatorOnly,
-                      onClearTag: () {
-                        setState(() => _operatorOnly = null);
-                        _rebuildClusters();
-                      },
-                      vehicles: _vehicles,
-                      onPickVehicle: _pickVehicle,
-                      onAddVehicle: () => openAddVehicle(context),
-                      onManageVehicles: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const VehiclesScreen(),
+              // Right-hand control stack: layers, compass, locate.
+              // It follows the sheet and hides when the sheet is high.
+              ListenableBuilder(
+                listenable: _camOrSheet,
+                builder: (context, _) {
+                  final double e = _extent.value;
+                  // Step aside when the charger card reaches down to them.
+                  final Offset? pin = _calloutShowing ? _pinOnScreen() : null;
+                  final bool hide =
+                      e > 0.6 ||
+                      (pin != null &&
+                          pin.dy - kSelectedPinHeight >
+                              box.maxHeight * (1 - e) - 12 - 152);
+                  return Positioned(
+                    right: 16,
+                    bottom: box.maxHeight * e + 12,
+                    child: IgnorePointer(
+                      ignoring: hide,
+                      child: AnimatedOpacity(
+                        duration: PbMotion.quick,
+                        opacity: hide ? 0 : 1,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            MapControlButton(
+                              icon: LucideIcons.layers,
+                              label: 'Map layers',
+                              active: _mapType != MapType.normal || _traffic,
+                              onTap: _openLayers,
+                            ),
+                            const SizedBox(height: 10),
+                            ValueListenableBuilder<double>(
+                              valueListenable: _bearing,
+                              builder: (context, b, _) => MapControlButton(
+                                label: _northLock
+                                    ? 'Unlock north'
+                                    : 'Lock map to north',
+                                onTap: _toggleNorthLock,
+                                child: CompassIcon(
+                                  bearing: b,
+                                  locked: _northLock,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            MapControlButton(
+                              icon: _follow == FollowMode.heading
+                                  ? LucideIcons.navigation
+                                  : _follow == FollowMode.centered
+                                  ? LucideIcons.locateFixed
+                                  : LucideIcons.locate,
+                              label: 'Use current location',
+                              active: _follow != FollowMode.free,
+                              onTap: _onLocate,
+                            ),
+                          ],
                         ),
                       ),
-                      onChanged: _setFilters,
                     ),
-                    if (_openRequest != null) ...[
-                      const SizedBox(height: 8),
-                      ChargeRequestBanner(
-                        request: _openRequest!,
-                        onTap: () =>
-                            openRequestStatus(context, _openRequest!.id),
-                      ),
-                    ],
-                  ],
-                  _dropdown(),
-                ],
+                  );
+                },
               ),
-            ),
-          ],
-        ),
+
+              // Floating search bar + drop-down.
+              Positioned(
+                top: top + 12,
+                left: 16,
+                right: 16,
+                child: Column(
+                  children: [
+                    Column(
+                      key: _chromeKey,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_editing != _Edit.none)
+                          _editBar()
+                        else if (_dest != null)
+                          TripPanel(
+                            from: _from.label,
+                            to: _dest!.label,
+                            stops: [
+                              for (int i = 0; i < _via.length; i++)
+                                _stopLabel(i),
+                            ],
+                            onBack: _exitTrip,
+                            onEditFrom: () => _startEdit(_Edit.from),
+                            onEditTo: () => _startEdit(_Edit.to),
+                            onEditStop: (i) => _startEdit(_Edit.stop, i),
+                            onRemoveStop: (i) {
+                              setState(() => _via = [..._via]..removeAt(i));
+                              _drive();
+                            },
+                            onSwap: _swap,
+                            onAddStop: _via.length >= _maxStops
+                                ? null
+                                : () => _startEdit(_Edit.newStop),
+                          )
+                        else
+                          ChargeSearchBar(
+                            controller: _search,
+                            focusNode: _searchFocus,
+                            data: widget.data,
+                            listening: _listening,
+                            onChanged: _onQuery,
+                            onSubmitted: _smartSearch,
+                            onVoice: _toggleVoice,
+                            onClear: () {
+                              _search.clear();
+                              _onQuery('');
+                            },
+                            // Hook: later this opens the Support screen.
+                            onLogoTap: () => SupportLauncher.open?.call(),
+                            onBell: widget.onBell,
+                            onProfile: widget.onProfile,
+                          ),
+                        if (!_searchFocus.hasFocus &&
+                            _editing == _Edit.none) ...[
+                          const SizedBox(height: 10),
+                          ChargeFilterRow(
+                            filters: _filters,
+                            onOpenAll: _openFilters,
+                            tag: _operatorOnly,
+                            onClearTag: () {
+                              setState(() => _operatorOnly = null);
+                              _rebuildClusters();
+                            },
+                            vehicles: _vehicles,
+                            onPickVehicle: _pickVehicle,
+                            onAddVehicle: () => openAddVehicle(context),
+                            onManageVehicles: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const VehiclesScreen(),
+                              ),
+                            ),
+                            onChanged: _setFilters,
+                          ),
+                          if (_openRequest != null) ...[
+                            const SizedBox(height: 8),
+                            ChargeRequestBanner(
+                              request: _openRequest!,
+                              onTap: () =>
+                                  openRequestStatus(context, _openRequest!.id),
+                            ),
+                          ],
+                        ],
+                      ],
+                    ),
+                    _dropdown(),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -2101,11 +2412,17 @@ class _ChargeTabState extends State<ChargeTab> {
       _cancelEdit();
     } else if (_searchFocus.hasFocus) {
       _closeSearch();
+    } else if (_detailOpen) {
+      setState(() => _detailOpen = false);
+      if (_sheetCtl.isAttached) {
+        _sheetCtl.animateTo(
+          0.16,
+          duration: PbMotion.sheet,
+          curve: PbMotion.curve,
+        );
+      }
     } else if (_pickedStation != null) {
-      setState(() {
-        _pickedStation = null;
-        _selectedId = null;
-      });
+      _clearPick();
     } else if (_dest != null) {
       _exitTrip();
     }
@@ -2287,7 +2604,7 @@ class _ChargeTabState extends State<ChargeTab> {
       onRetry: () => _loadStations(_origin ?? _fallback, isMe: _originIsMe),
       onFocusCharger: _focusCharger,
       onOpenCharger: widget.onEdit,
-      onPickStation: (h) => _pickStation(h, move: true),
+      onPickStation: _pickStation,
       onAdd: widget.onAdd,
       filtered: _f.active || _operatorOnly != null,
       stopIds: {
@@ -2295,7 +2612,7 @@ class _ChargeTabState extends State<ChargeTab> {
           if (v.stationId != null) v.stationId!,
       },
       onToggleStop: way ? _toggleStop : null,
-      detail: picked == null
+      detail: picked == null || !_detailOpen
           ? null
           : StationCard(
               embedded: true,
@@ -2305,10 +2622,7 @@ class _ChargeTabState extends State<ChargeTab> {
                   fmtKm(picked.km),
               saved: _saved.containsKey(picked.station.id),
               savedText: _saved[picked.station.id]?.chipText ?? '',
-              onClose: () => setState(() {
-                _pickedStation = null;
-                _selectedId = null;
-              }),
+              onClose: _clearPick,
               onDirections: () => _directionsTo(picked.station),
               onSave: () => _saveStation(picked.station),
               onShare: () => _shareStation(picked.station),

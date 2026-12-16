@@ -26,9 +26,9 @@ class ReportChoice {
 /// Report sheet: pick a reason, add an optional note. Returns null when
 /// closed without sending.
 Future<ReportChoice?> showReportSheet(
-    BuildContext context, {
-      required String stationName,
-    }) {
+  BuildContext context, {
+  required String stationName,
+}) {
   return showPbSheet<ReportChoice>(
     context,
     builder: (ctx) => _ReportSheet(stationName: stationName),
@@ -73,8 +73,11 @@ class _ReportSheetState extends State<_ReportSheet> {
                 gradient: PbColors.brandGradient,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child:
-              const Icon(LucideIcons.flag, size: 24, color: Colors.white),
+              child: const Icon(
+                LucideIcons.flag,
+                size: 24,
+                color: Colors.white,
+              ),
             ),
             const Text(
               'Report a problem',
@@ -87,8 +90,12 @@ class _ReportSheetState extends State<_ReportSheet> {
               ),
             ),
             const SizedBox(height: 4),
-            Text(widget.stationName,
-                maxLines: 2, overflow: TextOverflow.ellipsis, style: PbText.body),
+            Text(
+              widget.stationName,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: PbText.body,
+            ),
             const SizedBox(height: 18),
             for (final (String, String) r in kReportReasons) ...[
               _ReasonRow(
@@ -115,8 +122,10 @@ class _ReportSheetState extends State<_ReportSheet> {
                 filled: true,
                 fillColor: PbColors.white,
                 counterStyle: PbText.bodySmall,
-                contentPadding:
-                const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 16,
+                ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(PbRadii.field),
                   borderSide: const BorderSide(color: PbColors.line),
@@ -133,8 +142,9 @@ class _ReportSheetState extends State<_ReportSheet> {
               gradient: true,
               onPressed: _reason == null
                   ? null
-                  : () => Navigator.of(context)
-                  .pop(ReportChoice(_reason!, _note.text.trim())),
+                  : () => Navigator.of(
+                      context,
+                    ).pop(ReportChoice(_reason!, _note.text.trim())),
             ),
             const SizedBox(height: 4),
             Center(
@@ -143,8 +153,10 @@ class _ReportSheetState extends State<_ReportSheet> {
                   Navigator.of(context).pop();
                   SupportLauncher.open?.call();
                 },
-                child: const Text('Problem with the app? Contact support',
-                    style: PbText.link),
+                child: const Text(
+                  'Problem with the app? Contact support',
+                  style: PbText.link,
+                ),
               ),
             ),
           ],
@@ -201,13 +213,13 @@ class _ReasonRow extends StatelessWidget {
                 ),
                 child: selected
                     ? Container(
-                  width: 11,
-                  height: 11,
-                  decoration: const BoxDecoration(
-                    color: PbColors.blue,
-                    shape: BoxShape.circle,
-                  ),
-                )
+                        width: 11,
+                        height: 11,
+                        decoration: const BoxDecoration(
+                          color: PbColors.blue,
+                          shape: BoxShape.circle,
+                        ),
+                      )
                     : null,
               ),
             ],

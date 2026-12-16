@@ -8,8 +8,7 @@ import 'package:powerbunkhost/services/firestore_db.dart';
 
 /// All reading and writing of users/{uid}/chargers lives here.
 class ChargerRepository {
-  ChargerRepository({FirebaseFirestore? db})
-      : _db = db ?? powerbunkDb();
+  ChargerRepository({FirebaseFirestore? db}) : _db = db ?? powerbunkDb();
 
   final FirebaseFirestore _db;
 
@@ -37,20 +36,19 @@ class ChargerRepository {
   /// Filtered in Dart (a user has only a handful of chargers), which
   /// avoids needing a Firestore index.
   Future<int> _nextSeq(
-      String uid,
-      ChargerKind kind,
-      String locality, {
-        String? exceptId,
-      }) async {
-    final existing = (await _col(uid).get())
-        .docs
+    String uid,
+    ChargerKind kind,
+    String locality, {
+    String? exceptId,
+  }) async {
+    final existing = (await _col(uid).get()).docs
         .where((d) => d.id != exceptId)
         .map(Charger.fromDoc)
         .where(
           (c) =>
-      c.kind == kind &&
-          c.locality.toLowerCase() == locality.toLowerCase(),
-    );
+              c.kind == kind &&
+              c.locality.toLowerCase() == locality.toLowerCase(),
+        );
     return existing.isEmpty
         ? 1
         : existing.map((c) => c.seq).reduce(math.max) + 1;
@@ -58,15 +56,15 @@ class ChargerRepository {
 
   /// Saves a new charger and its "added" notification together.
   Future<Charger> addCharger(
-      String uid, {
-        required ChargerKind kind,
-        required String property,
-        required double lat,
-        required double lng,
-        required String addressTitle,
-        required String addressSubtitle,
-        required String locality,
-      }) async {
+    String uid, {
+    required ChargerKind kind,
+    required String property,
+    required double lat,
+    required double lng,
+    required String addressTitle,
+    required String addressSubtitle,
+    required String locality,
+  }) async {
     final seq = await _nextSeq(uid, kind, locality);
 
     final ref = _col(uid).doc(); // new id, nothing written yet
@@ -107,16 +105,16 @@ class ChargerRepository {
   /// locality changed. A new location or type sends the charger back to
   /// "under review" so the team checks it again.
   Future<void> updateCharger(
-      String uid,
-      String chargerId, {
-        required ChargerKind kind,
-        required String property,
-        required double lat,
-        required double lng,
-        required String addressTitle,
-        required String addressSubtitle,
-        required String locality,
-      }) async {
+    String uid,
+    String chargerId, {
+    required ChargerKind kind,
+    required String property,
+    required double lat,
+    required double lng,
+    required String addressTitle,
+    required String addressSubtitle,
+    required String locality,
+  }) async {
     final ref = _col(uid).doc(chargerId);
     final snap = await ref.get();
     if (!snap.exists) {
@@ -125,13 +123,15 @@ class ChargerRepository {
     final current = Charger.fromDoc(snap);
 
     int seq = current.seq;
-    final bool changed = current.kind != kind ||
+    final bool changed =
+        current.kind != kind ||
         current.locality.toLowerCase() != locality.toLowerCase();
     if (changed) {
       seq = await _nextSeq(uid, kind, locality, exceptId: chargerId);
     }
 
-    final bool critical = current.kind != kind ||
+    final bool critical =
+        current.kind != kind ||
         (current.lat - lat).abs() > 1e-6 ||
         (current.lng - lng).abs() > 1e-6;
     final bool backToReview = critical && current.status != Charger.underReview;
@@ -169,24 +169,24 @@ class ChargerRepository {
     final String note = (c.note ?? '').trim();
     final (NotifType, String, String) msg = switch (key) {
       'addDetails' => (
-      NotifType.chargerApproved,
-      'Charger approved',
-      'Your $what is approved. Add its details to go live.'
+        NotifType.chargerApproved,
+        'Charger approved',
+        'Your $what is approved. Add its details to go live.',
       ),
       'live' => (
-      NotifType.chargerLive,
-      'Your charger is live',
-      'Your $what is verified and live.'
+        NotifType.chargerLive,
+        'Your charger is live',
+        'Your $what is verified and live.',
       ),
       'changesNeeded' => (
-      NotifType.changesNeeded,
-      'Changes needed',
-      note.isEmpty ? 'Please review the details of your $what.' : note
+        NotifType.changesNeeded,
+        'Changes needed',
+        note.isEmpty ? 'Please review the details of your $what.' : note,
       ),
       _ => (
-      NotifType.info,
-      'Charger not approved',
-      note.isEmpty ? 'Your $what could not be approved.' : note
+        NotifType.info,
+        'Charger not approved',
+        note.isEmpty ? 'Your $what could not be approved.' : note,
       ),
     };
 
@@ -206,6 +206,7 @@ class ChargerRepository {
     );
     await batch.commit();
   }
+
   /// Phase 2 answers saved on this charger (empty if none).
   Future<Map<String, dynamic>> loadDetails(String uid, String id) async {
     final snap = await _col(uid).doc(id).get();
@@ -219,15 +220,16 @@ class ChargerRepository {
 
   /// Edits the charger's single entry in details.chargers.
   Future<void> _patchCharger(
-      String uid,
-      String id,
-      Map<String, dynamic> Function(Map<String, dynamic>) change,
-      ) {
+    String uid,
+    String id,
+    Map<String, dynamic> Function(Map<String, dynamic>) change,
+  ) {
     final ref = _col(uid).doc(id);
     return _db.runTransaction((tx) async {
       final snap = await tx.get(ref);
-      final details =
-      Map<String, dynamic>.from((snap.data()?['details'] as Map?) ?? {});
+      final details = Map<String, dynamic>.from(
+        (snap.data()?['details'] as Map?) ?? {},
+      );
       final list = List<dynamic>.from((details['chargers'] as List?) ?? []);
       if (list.isEmpty) throw StateError('No details saved for this charger.');
       list[0] = change(Map<String, dynamic>.from(list[0] as Map));
@@ -237,24 +239,29 @@ class ChargerRepository {
   }
 
   Future<void> setGunInService(
-      String uid, String id, String gunId, bool inService) =>
-      _patchCharger(uid, id, (c) {
-        final guns = [
-          for (final g in (c['guns'] as List? ?? const []))
-                () {
-              final m = Map<String, dynamic>.from(g as Map);
-              return m['id'] == gunId ? {...m, 'inService': inService} : m;
-            }(),
-        ];
-        return {...c, 'guns': guns};
-      });
+    String uid,
+    String id,
+    String gunId,
+    bool inService,
+  ) => _patchCharger(uid, id, (c) {
+    final guns = [
+      for (final g in (c['guns'] as List? ?? const []))
+        () {
+          final m = Map<String, dynamic>.from(g as Map);
+          return m['id'] == gunId ? {...m, 'inService': inService} : m;
+        }(),
+    ];
+    return {...c, 'guns': guns};
+  });
 
   Future<void> setPrice(String uid, String id, int price) =>
       _patchCharger(uid, id, (c) => {...c, 'price': price});
+
   /// Deletes one charger and the "charger added" notification(s) about it.
   Future<void> deleteCharger(String uid, String chargerId) async {
-    final related =
-    await _notifs(uid).where('chargerId', isEqualTo: chargerId).get();
+    final related = await _notifs(
+      uid,
+    ).where('chargerId', isEqualTo: chargerId).get();
     final batch = _db.batch();
     batch.delete(_col(uid).doc(chargerId));
     for (final d in related.docs) {

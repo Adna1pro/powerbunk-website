@@ -248,7 +248,7 @@ service cloud.firestore {
       return d.keys().hasOnly([
           'type', 'brand', 'model', 'plugs', 'active', 'addedAt'
         ])
-        && d.type in ['car', 'twoWheeler', 'threeWheeler']
+        && d.type in ['car', 'twoWheeler', 'threeWheeler', 'commercial']
         && d.brand is string && d.brand.size() <= 40
         && d.model is string && d.model.size() <= 40
         && d.plugs is list && d.plugs.size() <= 6

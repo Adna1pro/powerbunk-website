@@ -8,7 +8,7 @@ import 'package:powerbunkhost/services/otp_service.dart';
 /// Plugs in where MockOtpService was; no screen needs to change.
 class FirebaseOtpService implements OtpService {
   FirebaseOtpService({FirebaseAuth? auth})
-      : _auth = auth ?? FirebaseAuth.instance;
+    : _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseAuth _auth;
 
@@ -70,12 +70,15 @@ class FirebaseOtpService implements OtpService {
     final id = _verificationId;
     if (id == null) {
       throw const OtpVerifyException(
-          'Please request a new code and try again.');
+        'Please request a new code and try again.',
+      );
     }
 
     try {
-      final cred =
-      PhoneAuthProvider.credential(verificationId: id, smsCode: code);
+      final cred = PhoneAuthProvider.credential(
+        verificationId: id,
+        smsCode: code,
+      );
       await _useCredential(cred);
       return true;
     } on FirebaseAuthException catch (e) {
@@ -86,12 +89,14 @@ class FirebaseOtpService implements OtpService {
         case 'session-expired':
         case 'code-expired':
           throw const OtpVerifyException(
-              'That code has expired. Tap resend for a new one.');
+            'That code has expired. Tap resend for a new one.',
+          );
         case 'too-many-requests':
           throw const OtpRateLimitException();
         default:
           throw OtpVerifyException(
-              "Couldn't verify the code (${e.code}). Please try again.");
+            "Couldn't verify the code (${e.code}). Please try again.",
+          );
       }
     }
   }
@@ -111,7 +116,8 @@ class FirebaseOtpService implements OtpService {
           e.code == 'provider-already-linked' ||
           e.code == 'account-exists-with-different-credential') {
         await _auth.signInWithCredential(
-            (e.credential as PhoneAuthCredential?) ?? cred);
+          (e.credential as PhoneAuthCredential?) ?? cred,
+        );
       } else {
         rethrow;
       }
@@ -126,17 +132,20 @@ class FirebaseOtpService implements OtpService {
     switch (e.code) {
       case 'invalid-phone-number':
         return const OtpSendException(
-            "That number doesn't look right. Please check it.");
+          "That number doesn't look right. Please check it.",
+        );
       case 'too-many-requests':
       case 'quota-exceeded':
         return const OtpRateLimitException();
       case 'network-request-failed':
         return const OtpSendException(
-            'No internet connection. Please try again.');
+          'No internet connection. Please try again.',
+        );
       default:
-      // Shows Firebase's real error code so we can fix the cause.
+        // Shows Firebase's real error code so we can fix the cause.
         return OtpSendException(
-            "Couldn't send the code (${e.code}). Please try again.");
+          "Couldn't send the code (${e.code}). Please try again.",
+        );
     }
   }
 }

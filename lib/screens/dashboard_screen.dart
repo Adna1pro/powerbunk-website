@@ -86,38 +86,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _chargers = _repo.watchChargers(_uid);
       _user = _users.watchUser(_uid);
       _notifs = _users.watchNotifications(_uid);
-      _stageSub = _repo.watchChargers(_uid).listen(
-        (list) {
-          _chargersNow = list;
-          _checkStages(list);
-          _syncPublic();
-        },
-        onError: (Object e) => debugPrint('Stage watch failed: $e'),
-      );
-      _userSub = _users.watchUser(_uid).listen(
-        (u) {
-          _accepting = u?.accepting ?? true;
-          _firstNow = u?.firstName ?? '';
-          _syncPublic();
-        },
-        onError: (Object e) => debugPrint('User watch failed: $e'),
-      );
-      _reqSub = _requestRepo.watchHosting(_uid).listen(
-        (list) {
-          if (!mounted) return;
-          setState(() => _requests = list);
-          _syncPublic();
-          _popupNext();
-        },
-        onError: (Object e) => debugPrint('Request watch failed: $e'),
-      );
+      _stageSub = _repo.watchChargers(_uid).listen((list) {
+        _chargersNow = list;
+        _checkStages(list);
+        _syncPublic();
+      }, onError: (Object e) => debugPrint('Stage watch failed: $e'));
+      _userSub = _users.watchUser(_uid).listen((u) {
+        _accepting = u?.accepting ?? true;
+        _firstNow = u?.firstName ?? '';
+        _syncPublic();
+      }, onError: (Object e) => debugPrint('User watch failed: $e'));
+      _reqSub = _requestRepo.watchHosting(_uid).listen((list) {
+        if (!mounted) return;
+        setState(() => _requests = list);
+        _syncPublic();
+        _popupNext();
+      }, onError: (Object e) => debugPrint('Request watch failed: $e'));
     }
   }
 
   Set<String> get _busyIds => {
-        for (final ChargeRequest r in _requests)
-          if (r.status == RequestStatus.accepted && r.isOpen) r.chargerId,
-      };
+    for (final ChargeRequest r in _requests)
+      if (r.status == RequestStatus.accepted && r.isOpen) r.chargerId,
+  };
 
   /// Live chargers go on the public map; the rest come off it.
   void _syncPublic() {
@@ -135,7 +126,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_dialogOpen || !mounted) return;
     ChargeRequest? next;
     for (final ChargeRequest r in _requests.reversed) {
-      if (r.status == RequestStatus.pending && r.isOpen && !_popped.contains(r.id)) {
+      if (r.status == RequestStatus.pending &&
+          r.isOpen &&
+          !_popped.contains(r.id)) {
         next = r;
         break;
       }
@@ -165,7 +158,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
     } catch (e) {
       debugPrint('Answering request failed: $e');
-      if (mounted) _toast("Couldn't update the request. Check your connection.");
+      if (mounted)
+        _toast("Couldn't update the request. Check your connection.");
     }
   }
 
@@ -192,7 +186,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _add() async {
     final bool ok = await requirePhone(
       context,
-      reason: 'To host a charger, verify your mobile number. '
+      reason:
+          'To host a charger, verify your mobile number. '
           'Drivers and our team use it to reach you.',
     );
     if (ok && mounted) context.read<OnboardingState>().startAddCharger();
@@ -203,9 +198,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     for (final c in list) {
       final String id = '${c.id}|${c.stage.name}';
       if (!_announcing.add(id)) continue;
-      _repo.announceStage(_uid, c).catchError((Object e) {
-        debugPrint('Announcing stage failed: $e');
-      }).whenComplete(() => _announcing.remove(id));
+      _repo
+          .announceStage(_uid, c)
+          .catchError((Object e) {
+            debugPrint('Announcing stage failed: $e');
+          })
+          .whenComplete(() => _announcing.remove(id));
     }
   }
 
@@ -220,6 +218,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           .doc(c.id),
     ),
   );
+
   /// Support is a normal page now, not a tab. Opened from Profile and from
   /// the PB logo on Charge.
   void _openSupport() {
@@ -250,6 +249,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
+
   void _openProfile() => openProfile(context);
 
   void _showOnMap(Charger c) {
@@ -314,8 +314,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       isScrollControlled: true,
       backgroundColor: PbColors.cream,
       shape: const RoundedRectangleBorder(
-        borderRadius:
-        BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(PbRadii.sheetTop),
+        ),
       ),
       builder: (_) => ChargerEditSheet(
         charger: c,
@@ -345,8 +346,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       isScrollControlled: true,
       backgroundColor: PbColors.cream,
       shape: const RoundedRectangleBorder(
-        borderRadius:
-        BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(PbRadii.sheetTop),
+        ),
       ),
       builder: (_) => ManageChargerSheet(
         charger: c,
@@ -359,7 +361,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final bool ok = await showPbConfirm(
       context,
       title: 'Change charger details?',
-      message: 'When you submit, your charger goes back to final check. '
+      message:
+          'When you submit, your charger goes back to final check. '
           'Drivers will not see it until the team verifies it again.',
       confirmLabel: 'Continue',
     );
@@ -374,7 +377,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           behavior: SnackBarBehavior.floating,
           backgroundColor: PbColors.indigo,
           margin: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           content: Text(
             text,
             style: const TextStyle(
@@ -390,8 +395,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final HomeTab tab =
-        context.select<OnboardingState, HomeTab>((s) => s.tab);
+    final HomeTab tab = context.select<OnboardingState, HomeTab>((s) => s.tab);
 
     // No bottom bar: the map is home. Host opens from Profile (or as the
     // start screen, if chosen there); Android back on Host returns to the map.
@@ -401,72 +405,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
         if (!didPop) _toMap();
       },
       child: Scaffold(
-      backgroundColor: PbColors.cream,
-      body: StreamBuilder<AppUser?>(
-        stream: _user,
-        builder: (context, userSnap) {
-          final AppUser? u = userSnap.data;
-          _lastFirst = u?.firstName ?? '';
-          _lastPhone = u?.phone ?? '';
-          final bool profileIncomplete = u != null && !u.isProfileComplete;
+        backgroundColor: PbColors.cream,
+        body: StreamBuilder<AppUser?>(
+          stream: _user,
+          builder: (context, userSnap) {
+            final AppUser? u = userSnap.data;
+            _lastFirst = u?.firstName ?? '';
+            _lastPhone = u?.phone ?? '';
+            final bool profileIncomplete = u != null && !u.isProfileComplete;
 
-          return StreamBuilder<List<Charger>>(
-            stream: _chargers,
-            builder: (context, snap) {
-              final List<Charger> list = snap.data ?? const [];
-              _lastChargers = list;
-              final bool loading = !snap.hasData &&
-                  snap.connectionState == ConnectionState.waiting;
+            return StreamBuilder<List<Charger>>(
+              stream: _chargers,
+              builder: (context, snap) {
+                final List<Charger> list = snap.data ?? const [];
+                _lastChargers = list;
+                final bool loading =
+                    !snap.hasData &&
+                    snap.connectionState == ConnectionState.waiting;
 
-              return StreamBuilder<List<AppNotification>>(
-                stream: _notifs,
-                builder: (context, nSnap) {
-                  _latestNotifs = nSnap.data ?? const [];
+                return StreamBuilder<List<AppNotification>>(
+                  stream: _notifs,
+                  builder: (context, nSnap) {
+                    _latestNotifs = nSnap.data ?? const [];
 
-                  final HomeData data = HomeData(
-                    chargers: list,
-                    loading: loading,
-                    hasError: snap.hasError,
-                    firstName: _lastFirst,
-                    profileIncomplete: profileIncomplete,
-                    notifCount: _latestNotifs.length,
-                    requests: _requests,
-                    accepting: _accepting,
-                  );
+                    final HomeData data = HomeData(
+                      chargers: list,
+                      loading: loading,
+                      hasError: snap.hasError,
+                      firstName: _lastFirst,
+                      profileIncomplete: profileIncomplete,
+                      notifCount: _latestNotifs.length,
+                      requests: _requests,
+                      accepting: _accepting,
+                    );
 
-                  return IndexedStack(
-                    index: tab.index.clamp(0, 1),
-                    children: [
-                      HostTab(
-                        data: data,
-                        onAdd: _add,
-                        onEdit: _edit,
-                        onDetails: _openDetails,
-                        onShowOnMap: _showOnMap,
-                        onBell: _openNotifications,
-                        onProfile: _openProfile,
-                        onMap: _toMap,
-                        onAnswer: _answer,
-                        onAccepting: _setAccepting,
-                      ),
-                      ChargeTab(
-                        active: tab == HomeTab.charge,
-                        data: data,
-                        focus: _focus,
-                        onAdd: _add,
-                        onEdit: _edit,
-                        onBell: _openNotifications,
-                        onProfile: _openProfile,
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
-          );
-        },
+                    return IndexedStack(
+                      index: tab.index.clamp(0, 1),
+                      children: [
+                        HostTab(
+                          data: data,
+                          onAdd: _add,
+                          onEdit: _edit,
+                          onDetails: _openDetails,
+                          onShowOnMap: _showOnMap,
+                          onBell: _openNotifications,
+                          onProfile: _openProfile,
+                          onMap: _toMap,
+                          onAnswer: _answer,
+                          onAccepting: _setAccepting,
+                        ),
+                        ChargeTab(
+                          active: tab == HomeTab.charge,
+                          data: data,
+                          focus: _focus,
+                          onAdd: _add,
+                          onEdit: _edit,
+                          onBell: _openNotifications,
+                          onProfile: _openProfile,
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
+            );
+          },
+        ),
       ),
-    ),
     );
   }
 }

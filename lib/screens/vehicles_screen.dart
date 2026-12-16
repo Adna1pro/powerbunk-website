@@ -7,6 +7,8 @@ import 'package:powerbunkhost/services/vehicle_repository.dart';
 import 'package:powerbunkhost/widgets/pb_button.dart';
 import 'package:powerbunkhost/widgets/pb_confirm_dialog.dart';
 import 'package:powerbunkhost/widgets/pb_header.dart';
+import 'package:powerbunkhost/widgets/brand_badge.dart';
+import 'package:powerbunkhost/widgets/vehicle_art.dart';
 import 'package:provider/provider.dart';
 
 /// Profile → My vehicles. The active one filters the map.
@@ -149,14 +151,36 @@ class _VehicleCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: PbColors.backdrop,
-                  borderRadius: BorderRadius.circular(14),
+              // Brand logo with the body drawing tucked in the corner.
+              SizedBox(
+                width: 52,
+                height: 48,
+                child: Stack(
+                  children: [
+                    BrandBadge(brand: v.brand, size: 44),
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        width: 26,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: PbColors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: PbColors.line),
+                        ),
+                        child: Center(
+                          child: VehicleGlyph(
+                            body:
+                                findModel(v.brand, v.model)?.shape ??
+                                v.type.defaultBody,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                child: Icon(vehicleIcon(v.type), size: 22, color: PbColors.ink),
               ),
               const SizedBox(width: 12),
               Expanded(

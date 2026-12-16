@@ -75,15 +75,14 @@ class AppUser {
     String? photoUrl,
     bool? notifyMe,
     bool? phoneVerified,
-  }) =>
-      AppUser(
-        uid: uid,
-        phone: phone ?? this.phone,
-        name: name ?? this.name,
-        email: email ?? this.email,
-        photoUrl: photoUrl ?? this.photoUrl,
-        notifyMe: notifyMe ?? this.notifyMe,
-        phoneVerified: phoneVerified ?? this.phoneVerified,
-        createdAt: createdAt,
-      );
+  }) => AppUser(
+    uid: uid,
+    phone: phone ?? this.phone,
+    name: name ?? this.name,
+    email: email ?? this.email,
+    photoUrl: photoUrl ?? this.photoUrl,
+    notifyMe: notifyMe ?? this.notifyMe,
+    phoneVerified: phoneVerified ?? this.phoneVerified,
+    createdAt: createdAt,
+  );
 }

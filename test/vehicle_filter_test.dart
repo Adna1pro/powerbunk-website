@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:powerbunkhost/features/charge/charge_filters.dart';
 import 'package:powerbunkhost/models/station.dart';
+import 'package:powerbunkhost/models/body_type.dart';
 import 'package:powerbunkhost/models/vehicle.dart';
 
 Station _st(List<String> plugs) => Station(
@@ -50,6 +51,10 @@ void main() {
     expect(nexon.specLine, contains('kWh'));
     expect(findModel('Ather', 'Rizta')!.plugs, contains('LECCS'));
     expect(findModel('MG', 'Comet EV')!.plugs, ['Type 2']);
+    expect(searchCatalog('treo').first.name, startsWith('Mahindra Treo'));
+    expect(brandsOf(VehicleType.commercial), contains('Tata'));
+    expect(brandsOf(VehicleType.threeWheeler).length, greaterThan(20));
+    expect(findModel('Tata', 'Ace EV')!.shape, BodyType.pickup);
     // Every model can be picked: no empty plug lists, no duplicates.
     final Set<String> names = {};
     for (final EvModel m in kEvCatalog) {

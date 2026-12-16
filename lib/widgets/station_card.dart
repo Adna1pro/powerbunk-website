@@ -189,7 +189,9 @@ class StationCard extends StatelessWidget {
                     _Chip(icon: LucideIcons.indianRupee, text: '${s.price}/kWh')
                   else if (!s.isPowerbunk)
                     const _Chip(
-                        icon: LucideIcons.indianRupee, text: 'Price not listed'),
+                      icon: LucideIcons.indianRupee,
+                      text: 'Price not listed',
+                    ),
                   if (s.hours?.label(DateTime.now()) case final String h)
                     _Chip(icon: LucideIcons.clock, text: h),
                   if (s.powerLabel != null)

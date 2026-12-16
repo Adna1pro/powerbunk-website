@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:powerbunkhost/models/body_type.dart';
 import 'package:powerbunkhost/models/ev_catalog.dart';
 
 export 'package:powerbunkhost/models/ev_catalog.dart';
@@ -27,13 +28,22 @@ const Set<String> kDcPlugs = {kCcs2, kGbt, kChademo, kLeccs};
 
 String plugLabel(String p) => '$p · ${kDcPlugs.contains(p) ? 'DC' : 'AC'}';
 
-enum VehicleType { car, twoWheeler, threeWheeler }
+enum VehicleType { car, twoWheeler, threeWheeler, commercial }
 
 extension VehicleTypeX on VehicleType {
   String get label => switch (this) {
     VehicleType.car => 'Car',
     VehicleType.twoWheeler => '2-wheeler',
     VehicleType.threeWheeler => '3-wheeler',
+    VehicleType.commercial => 'Van & truck',
+  };
+
+  /// The drawing used when a model has no body type of its own.
+  BodyType get defaultBody => switch (this) {
+    VehicleType.car => BodyType.hatchback,
+    VehicleType.twoWheeler => BodyType.scooter,
+    VehicleType.threeWheeler => BodyType.auto,
+    VehicleType.commercial => BodyType.van,
   };
 
   static VehicleType parse(Object? v) => VehicleType.values.firstWhere(
@@ -110,6 +120,8 @@ class EvModel {
     this.acKw,
     this.dcKw,
     this.discontinued = false,
+    this.body,
+    this.aliases = const [],
   });
 
   final VehicleType type;
@@ -135,7 +147,79 @@ class EvModel {
   final double? dcKw;
   final bool discontinued;
 
+  /// Its shape (null = the type's usual one; see [shape]).
+  final BodyType? body;
+
+  /// Other names people search by ("S1 Pro Plus" for "S1 Pro+").
+  final List<String> aliases;
+
+  BodyType get shape => body ?? type.defaultBody;
+
   String get name => '$brand $model';
+  /// Stable Firestore document ID, e.g. "car_tata_nexon-ev".
+  /// Type is included because a brand can sell the same model name
+  /// in two categories.
+  String get id => '${type.name}_$brand $model'
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9+]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+
+  /// Plain map for Firestore. Null fields are left out to save space.
+  Map<String, dynamic> toMap() => {
+    'type': type.name,
+    'brand': brand,
+    'model': model,
+    'plugs': plugs,
+    if (batteries.isNotEmpty) 'batteries': batteries,
+    if (rangeKm != null) 'rangeKm': rangeKm,
+    if (topKmh != null) 'topKmh': topKmh,
+    if (year != null) 'year': year,
+    if (priceFrom != null) 'priceFrom': priceFrom,
+    if (acKw != null) 'acKw': acKw,
+    if (dcKw != null) 'dcKw': dcKw,
+    if (discontinued) 'discontinued': true,
+    if (body != null) 'body': body!.name,
+    if (aliases.isNotEmpty) 'aliases': aliases,
+  };
+
+  /// Rebuilds a model from a Firestore map. Returns null if the
+  /// document is missing the basics, so one bad document can't crash
+  /// the whole list.
+  static EvModel? tryFromMap(Map<String, dynamic>? m) {
+    if (m == null) return null;
+    final String brand = (m['brand'] as String?)?.trim() ?? '';
+    final String model = (m['model'] as String?)?.trim() ?? '';
+    if (brand.isEmpty || model.isEmpty) return null;
+
+    List<String> strings(Object? v) => [
+      for (final Object? e in (v as List?) ?? const [])
+        if (e is String && e.isNotEmpty) e,
+    ];
+
+    final String? bodyName = m['body'] as String?;
+    return EvModel(
+      VehicleTypeX.parse(m['type']),
+      brand,
+      model,
+      strings(m['plugs']),
+      batteries: [
+        for (final Object? e in (m['batteries'] as List?) ?? const [])
+          if (e is num) e.toDouble(),
+      ],
+      rangeKm: (m['rangeKm'] as num?)?.toInt(),
+      topKmh: (m['topKmh'] as num?)?.toInt(),
+      year: (m['year'] as num?)?.toInt(),
+      priceFrom: (m['priceFrom'] as num?)?.toInt(),
+      acKw: (m['acKw'] as num?)?.toDouble(),
+      dcKw: (m['dcKw'] as num?)?.toDouble(),
+      discontinued: m['discontinued'] == true,
+      body: bodyName == null
+          ? null
+          : BodyType.values.where((b) => b.name == bodyName).firstOrNull,
+      aliases: strings(m['aliases']),
+    );
+  }
+
 
   static String _n(double v) =>
       v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
@@ -174,16 +258,30 @@ List<EvModel> modelsOf(VehicleType t, String brand) => [
     if (m.type == t && m.brand == brand) m,
 ];
 
-/// "nexon" or "ather 450" -> matching models, best first.
+/// "nexon", "ather 450" or "e rickshaw" → matching models, best first:
+/// model names that start with what was typed, then current models.
 List<EvModel> searchCatalog(String q) {
-  final List<String> words = q
-      .toLowerCase()
-      .split(RegExp(r'\s+'))
-      .where((w) => w.isNotEmpty)
-      .toList();
+  String norm(String s) =>
+      s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9+ ]'), ' ');
+  final List<String> words = norm(
+    q,
+  ).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
   if (words.isEmpty) return const [];
-  return [
-    for (final EvModel m in kEvCatalog)
-      if (words.every(m.name.toLowerCase().contains)) m,
-  ];
+  final List<(int, EvModel)> hits = [];
+  for (final EvModel m in kEvCatalog) {
+    final String hay = norm(
+      [m.name, m.type.label, m.shape.name, ...m.aliases].join(' '),
+    );
+    if (!words.every(hay.contains)) continue;
+    final String model = norm(m.model);
+    int score = 0;
+    if (model.startsWith(words.last) || model.startsWith(words.first)) {
+      score -= 2;
+    }
+    if (norm(m.brand).startsWith(words.first)) score -= 1;
+    if (m.discontinued) score += 3;
+    hits.add((score, m));
+  }
+  hits.sort((a, b) => a.$1.compareTo(b.$1));
+  return [for (final (int _, EvModel m) in hits) m];
 }

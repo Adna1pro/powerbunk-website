@@ -36,18 +36,20 @@ class PlaceResult {
   final List<String> types;
 
   /// A neighbourhood, town or city (not a single building or street).
-  bool get isArea => types.any(const {
-        'locality',
-        'sublocality',
-        'sublocality_level_1',
-        'sublocality_level_2',
-        'neighborhood',
-        'administrative_area_level_1',
-        'administrative_area_level_2',
-        'administrative_area_level_3',
-        'political',
-        'postal_code',
-      }.contains);
+  bool get isArea => types.any(
+    const {
+      'locality',
+      'sublocality',
+      'sublocality_level_1',
+      'sublocality_level_2',
+      'neighborhood',
+      'administrative_area_level_1',
+      'administrative_area_level_2',
+      'administrative_area_level_3',
+      'political',
+      'postal_code',
+    }.contains,
+  );
 
   static PlaceResult? fromPlace(Map p) {
     final Map? loc = p['location'] as Map?;
@@ -55,17 +57,23 @@ class PlaceResult {
     LatLngBounds? vp;
     final Map? v = p['viewport'] as Map?;
     if (v != null && v['low'] is Map && v['high'] is Map) {
-      LatLng pt(Map m) => LatLng((m['latitude'] as num).toDouble(),
-          (m['longitude'] as num).toDouble());
+      LatLng pt(Map m) => LatLng(
+        (m['latitude'] as num).toDouble(),
+        (m['longitude'] as num).toDouble(),
+      );
       vp = LatLngBounds(
-          southwest: pt(v['low'] as Map), northeast: pt(v['high'] as Map));
+        southwest: pt(v['low'] as Map),
+        northeast: pt(v['high'] as Map),
+      );
     }
     return PlaceResult(
       id: (p['id'] as String?) ?? '',
       name: ((p['displayName'] as Map?)?['text'] as String?) ?? '',
       address: (p['formattedAddress'] as String?) ?? '',
-      pos: LatLng((loc['latitude'] as num).toDouble(),
-          (loc['longitude'] as num).toDouble()),
+      pos: LatLng(
+        (loc['latitude'] as num).toDouble(),
+        (loc['longitude'] as num).toDouble(),
+      ),
       viewport: vp,
       types: [
         for (final Object? t in (p['types'] as List?) ?? const [])
@@ -93,34 +101,35 @@ class PlacesService {
   }
 
   Future<List<PlaceSuggestion>> autocomplete(
-      String input, {
-        required String session,
-        LatLng? near,
-      }) async {
+    String input, {
+    required String session,
+    LatLng? near,
+  }) async {
     final res = await http
         .post(
-      Uri.parse('https://places.googleapis.com/v1/places:autocomplete'),
-      headers: GoogleApi.headers(
-        json: true,
-        fieldMask: 'suggestions.placePrediction.placeId,'
-            'suggestions.placePrediction.structuredFormat',
-      ),
-      body: jsonEncode({
-        'input': input,
-        'sessionToken': session,
-        'includedRegionCodes': ['in'],
-        if (near != null)
-          'locationBias': {
-            'circle': {
-              'center': {
-                'latitude': near.latitude,
-                'longitude': near.longitude,
+          Uri.parse('https://places.googleapis.com/v1/places:autocomplete'),
+          headers: GoogleApi.headers(
+            json: true,
+            fieldMask:
+                'suggestions.placePrediction.placeId,'
+                'suggestions.placePrediction.structuredFormat',
+          ),
+          body: jsonEncode({
+            'input': input,
+            'sessionToken': session,
+            'includedRegionCodes': ['in'],
+            if (near != null)
+              'locationBias': {
+                'circle': {
+                  'center': {
+                    'latitude': near.latitude,
+                    'longitude': near.longitude,
+                  },
+                  'radius': 30000.0,
+                },
               },
-              'radius': 30000.0,
-            },
-          },
-      }),
-    )
+          }),
+        )
         .timeout(_timeout);
     if (res.statusCode != 200) {
       GoogleApi.log('Autocomplete', res.statusCode, res.body);
@@ -130,12 +139,13 @@ class PlacesService {
     return list
         .map((e) => e['placePrediction'])
         .where((p) => p != null)
-        .map<PlaceSuggestion>((p) => PlaceSuggestion(
-      p['placeId'] as String,
-      (p['structuredFormat']?['mainText']?['text'] ?? '') as String,
-      (p['structuredFormat']?['secondaryText']?['text'] ?? '')
-      as String,
-    ))
+        .map<PlaceSuggestion>(
+          (p) => PlaceSuggestion(
+            p['placeId'] as String,
+            (p['structuredFormat']?['mainText']?['text'] ?? '') as String,
+            (p['structuredFormat']?['secondaryText']?['text'] ?? '') as String,
+          ),
+        )
         .toList();
   }
 
@@ -146,8 +156,9 @@ class PlacesService {
   Future<PlaceResult> place(String placeId, String session) async {
     final res = await http
         .get(
-          Uri.https('places.googleapis.com', '/v1/places/$placeId',
-              {'sessionToken': session}),
+          Uri.https('places.googleapis.com', '/v1/places/$placeId', {
+            'sessionToken': session,
+          }),
           headers: GoogleApi.headers(fieldMask: _placeFields),
         )
         .timeout(_timeout);
@@ -155,16 +166,18 @@ class PlacesService {
       GoogleApi.log('Place Details', res.statusCode, res.body);
       throw Exception('Place ${res.statusCode}');
     }
-    final PlaceResult? r =
-        PlaceResult.fromPlace(jsonDecode(res.body) as Map);
+    final PlaceResult? r = PlaceResult.fromPlace(jsonDecode(res.body) as Map);
     if (r == null) throw Exception('Place has no location');
     return r;
   }
 
   /// Google Text Search: understands names like "IIT", "Phoenix mall",
   /// "airport" in context. Results near [near] come first.
-  Future<List<PlaceResult>> textSearch(String query,
-      {LatLng? near, int max = 5}) async {
+  Future<List<PlaceResult>> textSearch(
+    String query, {
+    LatLng? near,
+    int max = 5,
+  }) async {
     final res = await http
         .post(
           Uri.parse('https://places.googleapis.com/v1/places:searchText'),
@@ -228,8 +241,9 @@ class PlacesService {
       LatLng pt(Map m) =>
           LatLng((m['lat'] as num).toDouble(), (m['lng'] as num).toDouble());
       vp = LatLngBounds(
-          southwest: pt(v['southwest'] as Map),
-          northeast: pt(v['northeast'] as Map));
+        southwest: pt(v['southwest'] as Map),
+        northeast: pt(v['northeast'] as Map),
+      );
     }
     final String addr = (r['formatted_address'] as String?) ?? query;
     return PlaceResult(
@@ -264,10 +278,11 @@ class PlacesService {
   Future<LatLng> placeLatLng(String placeId, String session) async {
     final res = await http
         .get(
-      Uri.https('places.googleapis.com', '/v1/places/$placeId',
-          {'sessionToken': session}),
-      headers: GoogleApi.headers(fieldMask: 'location'),
-    )
+          Uri.https('places.googleapis.com', '/v1/places/$placeId', {
+            'sessionToken': session,
+          }),
+          headers: GoogleApi.headers(fieldMask: 'location'),
+        )
         .timeout(_timeout);
     if (res.statusCode != 200) {
       GoogleApi.log('Place Details', res.statusCode, res.body);
@@ -283,13 +298,13 @@ class PlacesService {
   Future<PlaceAddress> reverseGeocode(LatLng p) async {
     final res = await http
         .get(
-      Uri.https('maps.googleapis.com', '/maps/api/geocode/json', {
-        'latlng': '${p.latitude},${p.longitude}',
-        'language': 'en',
-        'key': GoogleApi.key,
-      }),
-      headers: GoogleApi.headers(),
-    )
+          Uri.https('maps.googleapis.com', '/maps/api/geocode/json', {
+            'latlng': '${p.latitude},${p.longitude}',
+            'language': 'en',
+            'key': GoogleApi.key,
+          }),
+          headers: GoogleApi.headers(),
+        )
         .timeout(_timeout);
     final body = jsonDecode(res.body) as Map;
     if (res.statusCode != 200 || body['status'] != 'OK') {
@@ -297,10 +312,12 @@ class PlacesService {
       throw Exception('Geocode ${body['status']}');
     }
     final List results = body['results'] as List;
-    final Map r = results.firstWhere(
-          (x) => !((x['types'] as List).contains('plus_code')),
-      orElse: () => results.first,
-    ) as Map;
+    final Map r =
+        results.firstWhere(
+              (x) => !((x['types'] as List).contains('plus_code')),
+              orElse: () => results.first,
+            )
+            as Map;
     final parts = (r['formatted_address'] as String)
         .split(', ')
         .where((s) => s != 'India')
@@ -320,14 +337,14 @@ class PlacesService {
     try {
       final res = await http
           .get(
-        Uri.https('maps.googleapis.com', '/maps/api/geocode/json', {
-          'latlng': '${p.latitude},${p.longitude}',
-          'language': 'en',
-          'key': GoogleApi.key,
-        }),
-        // This call had no app headers before: that was a bug.
-        headers: GoogleApi.headers(),
-      )
+            Uri.https('maps.googleapis.com', '/maps/api/geocode/json', {
+              'latlng': '${p.latitude},${p.longitude}',
+              'language': 'en',
+              'key': GoogleApi.key,
+            }),
+            // This call had no app headers before: that was a bug.
+            headers: GoogleApi.headers(),
+          )
           .timeout(_timeout);
       final body = jsonDecode(res.body) as Map;
       if (res.statusCode != 200 || body['status'] != 'OK') {

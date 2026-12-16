@@ -44,8 +44,10 @@ class _AuthGateState extends State<AuthGate> {
     } catch (e) {
       debugPrint('Guest sign-in failed: $e');
       if (mounted) {
-        setState(() => _error =
-            "Couldn't start Powerbunk. Check your connection and try again.");
+        setState(
+          () => _error =
+              "Couldn't start Powerbunk. Check your connection and try again.",
+        );
       }
     } finally {
       _guestStarting = false;
@@ -73,7 +75,8 @@ class _AuthGateState extends State<AuthGate> {
       if (!mounted) return;
       setState(() {
         _routingKey = null;
-        _error = "Couldn't load your account. Check your connection and "
+        _error =
+            "Couldn't load your account. Check your connection and "
             'try again.';
       });
     }
@@ -99,9 +102,9 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   void _retry() => setState(() {
-        _error = null;
-        _routingKey = null;
-      });
+    _error = null;
+    _routingKey = null;
+  });
 
   @override
   Widget build(BuildContext context) {

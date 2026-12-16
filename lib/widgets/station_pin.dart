@@ -21,25 +21,73 @@ Future<BitmapDescriptor> _toIcon(
   );
 }
 
-/// One black teardrop with a white centre. Used for every charger:
-/// public stations and my own hosted chargers.
-Future<BitmapDescriptor> buildStationPinIcon() async {
-  const double w = 36, h = 46;
+/// The charger pin: a black teardrop with a white ring (so it reads on
+/// light, dark and satellite maps) and a bolt. [selected] is 1.3× bigger;
+/// [free] adds a green dot (a port is free now); [stop] puts the trip stop
+/// number in place of the bolt.
+Future<BitmapDescriptor> buildStationPinIcon({
+  bool selected = false,
+  bool free = false,
+  int? stop,
+}) async {
+  final double k = selected ? 1.3 : 1;
+  final double w = 40 * k, h = 52 * k;
   final ui.PictureRecorder rec = ui.PictureRecorder();
-  final Canvas c = Canvas(rec)..scale(_scale);
+  final Canvas c = Canvas(rec)
+    ..scale(_scale)
+    ..scale(k);
 
-  final Path head = Path()
-    ..addOval(Rect.fromCircle(center: const Offset(18, 18), radius: 16));
+  const Offset mid = Offset(20, 19);
+  final Path head = Path()..addOval(Rect.fromCircle(center: mid, radius: 16.5));
   final Path tail = Path()
-    ..moveTo(8, 28)
-    ..lineTo(18, 45)
-    ..lineTo(28, 28)
+    ..moveTo(9.5, 29)
+    ..quadraticBezierTo(16, 38, 20, 49)
+    ..quadraticBezierTo(24, 38, 30.5, 29)
     ..close();
   final Path pin = Path.combine(PathOperation.union, head, tail);
 
-  c.drawShadow(pin, const Color(0xFF000000), 2, true);
+  c.drawShadow(pin, const Color(0xFF000000), 3, true);
+  c.drawPath(
+    pin,
+    Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeJoin = StrokeJoin.round,
+  );
   c.drawPath(pin, Paint()..color = PbColors.ink);
-  c.drawCircle(const Offset(18, 18), 6.5, Paint()..color = Colors.white);
+
+  if (stop != null) {
+    final TextPainter tp = TextPainter(
+      text: TextSpan(
+        text: '$stop',
+        style: const TextStyle(
+          fontFamily: PbText.family,
+          fontSize: 17,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(c, mid - Offset(tp.width / 2, tp.height / 2));
+  } else {
+    // Lightning bolt.
+    final Path bolt = Path()
+      ..moveTo(21.6, 9.5)
+      ..lineTo(13.4, 21)
+      ..lineTo(19, 21)
+      ..lineTo(17.8, 28.5)
+      ..lineTo(26.4, 16.6)
+      ..lineTo(20.6, 16.6)
+      ..close();
+    c.drawPath(bolt, Paint()..color = Colors.white);
+  }
+  if (free) {
+    const Offset dot = Offset(32, 7.5);
+    c.drawCircle(dot, 6, Paint()..color = Colors.white);
+    c.drawCircle(dot, 4.2, Paint()..color = const Color(0xFF16A34A));
+  }
   return _toIcon(rec, w, h);
 }
 

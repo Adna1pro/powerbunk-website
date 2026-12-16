@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "310018039344-bmav1n6d2obbhscje3qcm2jhin5vfcod.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.powerbunk.app",
+            "certificate_hash": "77a75eef1598025b502aa1273aade123908f6260"
+          }
+        },
+        {
+          "client_id": "310018039344-ivvghm8feqkjclm105hs36sa65cg49r0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.powerbunk.app",
+            "certificate_hash": "ad8cfd2582848c94b21294ee6598739110869f59"
+          }
+        },
+        {
           "client_id": "310018039344-3pkgek00b2nqmlbn3131jnf7okji8v8l.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -31,10 +47,10 @@
               "client_type": 3
             },
             {
-              "client_id": "310018039344-nnvb8unjdcgthji5efcnvdr4lq53n252.apps.googleusercontent.com",
+              "client_id": "310018039344-movks2vhm90k76pvi5vbaa0t6okia3k3.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.powerbunk.host.powerbunkhost"
+                "bundle_id": "com.powerbunk.app"
               }
             }
           ]
@@ -83,10 +99,10 @@
               "client_type": 3
             },
             {
-              "client_id": "310018039344-nnvb8unjdcgthji5efcnvdr4lq53n252.apps.googleusercontent.com",
+              "client_id": "310018039344-movks2vhm90k76pvi5vbaa0t6okia3k3.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.powerbunk.host.powerbunkhost"
+                "bundle_id": "com.powerbunk.app"
               }
             }
           ]

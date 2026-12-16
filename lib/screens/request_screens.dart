@@ -164,9 +164,7 @@ class _RequestChargeScreenState extends State<RequestChargeScreen> {
                         )
                       else
                         _RowAction(
-                          icon: v.type == VehicleType.twoWheeler
-                              ? LucideIcons.scooter
-                              : LucideIcons.car,
+                          icon: vehicleIcon(v.type),
                           title: v.name,
                           subtitle: fits
                               ? 'Plugs: ${v.plugsLabel}'

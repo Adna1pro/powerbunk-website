@@ -108,7 +108,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _savedEmail = (u?.email ?? '').trim();
         _photoUrl = u?.photoUrl;
         _savedPhoto = _photoUrl;
-        _phone = u?.phone ?? FirebaseAuth.instance.currentUser?.phoneNumber ?? '';
+        _phone =
+            u?.phone ?? FirebaseAuth.instance.currentUser?.phoneNumber ?? '';
       }
     } catch (e) {
       debugPrint('Loading profile failed: $e');
@@ -137,8 +138,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final String name = _name.text.trim();
     final String typed = _email.text.trim();
     // An email that isn't valid yet is not saved; the old one is kept.
-    final String email =
-    (typed.isEmpty || _emailOk(typed)) ? typed : _savedEmail;
+    final String email = (typed.isEmpty || _emailOk(typed))
+        ? typed
+        : _savedEmail;
     final String? photo = _photoUrl;
     final bool photoChanged = photo != _savedPhoto;
 
@@ -221,7 +223,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _becomeHost() async {
     final bool ok = await requirePhone(
       context,
-      reason: 'To host a charger, verify your mobile number. '
+      reason:
+          'To host a charger, verify your mobile number. '
           'Drivers and our team use it to reach you.',
     );
     if (!ok || !mounted) return;
@@ -236,7 +239,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final bool ok = await showPbConfirm(
       context,
       title: 'Log out?',
-      message: 'You can log back in on any phone with the same Google '
+      message:
+          'You can log back in on any phone with the same Google '
           'account or email. Your chargers stay saved.',
       confirmLabel: 'Log out',
     );
@@ -264,7 +268,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final bool ok = await showPbConfirm(
       context,
       title: 'Delete your account?',
-      message: 'This permanently deletes your profile, all your chargers '
+      message:
+          'This permanently deletes your profile, all your chargers '
           "and your notifications. This can't be undone.",
       confirmLabel: 'Delete',
     );
@@ -284,23 +289,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _accountBusy = false;
         _leaving = false;
       });
-      _toast("Couldn't delete your account. Check your connection and "
-          'try again.');
+      _toast(
+        "Couldn't delete your account. Check your connection and "
+        'try again.',
+      );
     }
   }
 
   /// The number is stored as typed (no SMS verification yet).
   Future<void> _editPhone() async {
-    final String cc = const ['+91', '+971', '+65', '+44']
-        .firstWhere((c) => _phone.startsWith(c), orElse: () => '+91');
-    final String current = _phone.startsWith(cc) ? _phone.substring(cc.length) : '';
+    final String cc = const [
+      '+91',
+      '+971',
+      '+65',
+      '+44',
+    ].firstWhere((c) => _phone.startsWith(c), orElse: () => '+91');
+    final String current = _phone.startsWith(cc)
+        ? _phone.substring(cc.length)
+        : '';
     final String? digits = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: PbColors.cream,
       shape: const RoundedRectangleBorder(
-        borderRadius:
-        BorderRadius.vertical(top: Radius.circular(PbRadii.sheetTop)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(PbRadii.sheetTop),
+        ),
       ),
       builder: (_) => _PhoneSheet(initial: current, countryCode: cc),
     );
@@ -328,7 +342,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           behavior: SnackBarBehavior.floating,
           backgroundColor: PbColors.indigo,
           margin: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           content: Text(
             text,
             style: const TextStyle(
@@ -377,26 +393,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Expanded(
               child: !_loaded
                   ? const Center(
-                child: SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: PbColors.indigo,
-                  ),
-                ),
-              )
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: PbColors.indigo,
+                        ),
+                      ),
+                    )
                   : SingleChildScrollView(
-                keyboardDismissBehavior:
-                ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ...(_signedIn ? _accountView() : _guestView()),
-                  ],
-                ),
-              ),
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ...(_signedIn ? _accountView() : _guestView()),
+                        ],
+                      ),
+                    ),
             ),
           ],
         ),
@@ -406,50 +422,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// No account yet: the map works without one; sign in only to do more.
   List<Widget> _guestView() => [
-        const SizedBox(height: 8),
-        const Text('Hi there', style: PbText.h1),
-        const SizedBox(height: 6),
-        const Text(
-          'Find chargers, search places and get directions without an '
-              'account. Sign in to save vehicles, request chargers and host.',
-          style: PbText.body,
-        ),
-        const SizedBox(height: 24),
-        PbButton(
-          label: 'Continue with phone',
-          icon: LucideIcons.smartphone,
-          color: PbColors.ink,
-          onPressed: _accountBusy ? null : _signInPhone,
-        ),
-        const SizedBox(height: 12),
-        _ActionButton(
-          label: 'Continue with Google',
-          icon: LucideIcons.logIn,
-          busy: _accountBusy,
-          onTap: _google,
-        ),
-        const SizedBox(height: 32),
-        const _Section('Hosting'),
-        _RowButton(
-          icon: LucideIcons.plugZap,
-          label: 'Become a host',
-          detail: 'List your charger and earn',
-          onTap: _becomeHost,
-        ),
-        const SizedBox(height: 28),
-        const _Section('Help'),
-        _SupportRow(onTap: () => SupportLauncher.open?.call()),
-        const SizedBox(height: 12),
-        _RowButton(
-          icon: LucideIcons.info,
-          label: 'About Powerbunk',
-          onTap: () => showAboutSheet(context),
-        ),
-      ];
+    const SizedBox(height: 8),
+    const Text('Hi there', style: PbText.h1),
+    const SizedBox(height: 6),
+    const Text(
+      'Find chargers, search places and get directions without an '
+      'account. Sign in to save vehicles, request chargers and host.',
+      style: PbText.body,
+    ),
+    const SizedBox(height: 24),
+    PbButton(
+      label: 'Continue with phone',
+      icon: LucideIcons.smartphone,
+      color: PbColors.ink,
+      onPressed: _accountBusy ? null : _signInPhone,
+    ),
+    const SizedBox(height: 12),
+    _ActionButton(
+      label: 'Continue with Google',
+      icon: LucideIcons.logIn,
+      busy: _accountBusy,
+      onTap: _google,
+    ),
+    const SizedBox(height: 32),
+    const _Section('Hosting'),
+    _RowButton(
+      icon: LucideIcons.plugZap,
+      label: 'Become a host',
+      detail: 'List your charger and earn',
+      onTap: _becomeHost,
+    ),
+    const SizedBox(height: 28),
+    const _Section('Help'),
+    _SupportRow(onTap: () => SupportLauncher.open?.call()),
+    const SizedBox(height: 12),
+    _RowButton(
+      icon: LucideIcons.info,
+      label: 'About Powerbunk',
+      onTap: () => showAboutSheet(context),
+    ),
+  ];
 
   List<Widget> _accountView() {
-    final String email =
-        _savedEmail.isNotEmpty ? _savedEmail : (FirebaseAuth.instance.currentUser?.email ?? '');
+    final String email = _savedEmail.isNotEmpty
+        ? _savedEmail
+        : (FirebaseAuth.instance.currentUser?.email ?? '');
     return [
       Center(
         child: ListenableBuilder(
@@ -504,9 +521,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         icon: LucideIcons.car,
         label: 'My vehicles',
         detail: 'The map shows chargers that fit',
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const VehiclesScreen()),
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const VehiclesScreen())),
       ),
       const SizedBox(height: 12),
       _RowButton(
@@ -677,14 +694,14 @@ class _Avatar extends StatelessWidget {
       child: t.isEmpty
           ? const Icon(LucideIcons.user, size: 38, color: PbColors.indigo)
           : Text(
-        t.characters.first.toUpperCase(),
-        style: const TextStyle(
-          fontFamily: PbText.family,
-          fontSize: 38,
-          fontWeight: FontWeight.w800,
-          color: PbColors.indigo,
-        ),
-      ),
+              t.characters.first.toUpperCase(),
+              style: const TextStyle(
+                fontFamily: PbText.family,
+                fontSize: 38,
+                fontWeight: FontWeight.w800,
+                color: PbColors.indigo,
+              ),
+            ),
     );
 
     return Container(
@@ -698,10 +715,10 @@ class _Avatar extends StatelessWidget {
       child: (photoUrl == null || photoUrl!.isEmpty)
           ? fallback
           : Image.network(
-        photoUrl!,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => fallback,
-      ),
+              photoUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => fallback,
+            ),
     );
   }
 }
@@ -729,9 +746,7 @@ class _ActionButton extends StatelessWidget {
       color: PbColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PbRadii.button),
-        side: danger
-            ? BorderSide.none
-            : const BorderSide(color: PbColors.line),
+        side: danger ? BorderSide.none : const BorderSide(color: PbColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(PbRadii.button),
@@ -741,21 +756,21 @@ class _ActionButton extends StatelessWidget {
           child: Center(
             child: busy
                 ? SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: c,
-              ),
-            )
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: c,
+                    ),
+                  )
                 : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 19, color: c),
-                const SizedBox(width: 10),
-                Text(label, style: PbText.button.copyWith(color: c)),
-              ],
-            ),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 19, color: c),
+                      const SizedBox(width: 10),
+                      Text(label, style: PbText.button.copyWith(color: c)),
+                    ],
+                  ),
           ),
         ),
       ),
@@ -809,14 +824,10 @@ class _SaveStatus extends StatelessWidget {
         );
     }
     return Center(
-      child: AnimatedSwitcher(
-        duration: PbMotion.quick,
-        child: child,
-      ),
+      child: AnimatedSwitcher(duration: PbMotion.quick, child: child),
     );
   }
 }
-
 
 /// Bottom sheet to change the mobile number.
 class _PhoneSheet extends StatefulWidget {
@@ -830,8 +841,9 @@ class _PhoneSheet extends StatefulWidget {
 }
 
 class _PhoneSheetState extends State<_PhoneSheet> {
-  late final TextEditingController _ctl =
-  TextEditingController(text: widget.initial);
+  late final TextEditingController _ctl = TextEditingController(
+    text: widget.initial,
+  );
 
   bool get _valid => RegExp(r'^[6-9]\d{9}$').hasMatch(_ctl.text);
 
@@ -884,22 +896,29 @@ class _PhoneSheetState extends State<_PhoneSheet> {
                   ),
                   filled: true,
                   fillColor: PbColors.white,
-                  contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 20,
+                  ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(PbRadii.field),
                     borderSide: const BorderSide(color: PbColors.line),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(PbRadii.field),
-                    borderSide: const BorderSide(color: PbColors.blue, width: 2),
+                    borderSide: const BorderSide(
+                      color: PbColors.blue,
+                      width: 2,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 20),
               PbButton(
                 label: 'Save',
-                onPressed: _valid ? () => Navigator.of(context).pop(_ctl.text) : null,
+                onPressed: _valid
+                    ? () => Navigator.of(context).pop(_ctl.text)
+                    : null,
               ),
             ],
           ),
@@ -909,15 +928,15 @@ class _PhoneSheetState extends State<_PhoneSheet> {
   }
 }
 
-
 /// Two pills: which tab the app opens on.
 class _DefaultTabPicker extends StatelessWidget {
   const _DefaultTabPicker();
 
   @override
   Widget build(BuildContext context) {
-    final HomeTab current =
-    context.select<OnboardingState, HomeTab>((s) => s.defaultTab);
+    final HomeTab current = context.select<OnboardingState, HomeTab>(
+      (s) => s.defaultTab,
+    );
 
     Widget pill(HomeTab t, String label, IconData icon) {
       final bool on = t == current;
@@ -936,8 +955,7 @@ class _DefaultTabPicker extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon,
-                    size: 18, color: on ? PbColors.white : PbColors.ink),
+                Icon(icon, size: 18, color: on ? PbColors.white : PbColors.ink),
                 const SizedBox(width: 8),
                 Text(
                   label,
@@ -996,8 +1014,11 @@ class _SupportRow extends StatelessWidget {
                     style: PbText.input.copyWith(color: PbColors.ink),
                   ),
                 ),
-                const Icon(LucideIcons.chevronRight,
-                    size: 20, color: PbColors.muted),
+                const Icon(
+                  LucideIcons.chevronRight,
+                  size: 20,
+                  color: PbColors.muted,
+                ),
               ],
             ),
           ),
@@ -1006,7 +1027,6 @@ class _SupportRow extends StatelessWidget {
     );
   }
 }
-
 
 /// Small grey group heading, e.g. "ACCOUNT".
 class _Section extends StatelessWidget {
@@ -1072,15 +1092,20 @@ class _RowButton extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(label,
-                          style: PbText.input.copyWith(color: PbColors.ink)),
+                      Text(
+                        label,
+                        style: PbText.input.copyWith(color: PbColors.ink),
+                      ),
                       if (detail != null)
                         Text(detail!, style: PbText.bodySmall),
                     ],
                   ),
                 ),
-                const Icon(LucideIcons.chevronRight,
-                    size: 20, color: PbColors.muted),
+                const Icon(
+                  LucideIcons.chevronRight,
+                  size: 20,
+                  color: PbColors.muted,
+                ),
               ],
             ),
           ),

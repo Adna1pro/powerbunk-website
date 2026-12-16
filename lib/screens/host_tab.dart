@@ -74,12 +74,14 @@ class _HostTabState extends State<HostTab> {
   HomeData get data => widget.data;
 
   static const int _maxChips = 3;
+
   /// "Home Socket 2". If two chargers would share a label, add the place.
   String _chipLabel(Charger c) {
     String base(Charger x) =>
         x.seq > 1 ? '${x.kind.label} ${x.seq}' : x.kind.label;
-    final bool clash =
-    data.chargers.any((o) => o.id != c.id && base(o) == base(c));
+    final bool clash = data.chargers.any(
+      (o) => o.id != c.id && base(o) == base(c),
+    );
     return clash && c.locality.isNotEmpty
         ? '${base(c)} · ${c.locality}'
         : base(c);
@@ -130,11 +132,13 @@ class _HostTabState extends State<HostTab> {
   String _earned(List<Charger> scope) {
     final DateTime now = DateTime.now();
     final int sum = _reqs(scope)
-        .where((r) =>
-            r.status == RequestStatus.done &&
-            r.createdAt != null &&
-            r.createdAt!.year == now.year &&
-            r.createdAt!.month == now.month)
+        .where(
+          (r) =>
+              r.status == RequestStatus.done &&
+              r.createdAt != null &&
+              r.createdAt!.year == now.year &&
+              r.createdAt!.month == now.month,
+        )
         .fold<int>(0, (s, r) => s + (r.amount ?? 0));
     return '₹$sum';
   }
@@ -175,8 +179,9 @@ class _HostTabState extends State<HostTab> {
                     label: 'List my charging space',
                     icon: LucideIcons.plus,
                     gradient: true,
-                    onPressed:
-                    data.loading || data.hasError ? null : widget.onAdd,
+                    onPressed: data.loading || data.hasError
+                        ? null
+                        : widget.onAdd,
                   ),
                 ),
             ],
@@ -270,8 +275,9 @@ class _HostTabState extends State<HostTab> {
     final int total = all.length;
     final int live = all.where(_isLive).length;
     final Charger? sel = _selected;
-    final List<Charger> scope =
-    sel != null ? [sel] : all.where(_isLive).toList();
+    final List<Charger> scope = sel != null
+        ? [sel]
+        : all.where(_isLive).toList();
 
     // First few chargers as chips; keep the selected one visible.
     final List<Charger> visible = all.take(_maxChips).toList();
@@ -341,36 +347,48 @@ class _HostTabState extends State<HostTab> {
         Row(
           children: [
             Expanded(
-                child: _Stat(value: '${scope.length}', label: 'Charge points')),
+              child: _Stat(value: '${scope.length}', label: 'Charge points'),
+            ),
             const SizedBox(width: 10),
-            Expanded(child: _Stat(value: '${_free(scope)}', label: 'Free now')),
+            Expanded(
+              child: _Stat(value: '${_free(scope)}', label: 'Free now'),
+            ),
             const SizedBox(width: 10),
-            Expanded(child: _Stat(value: '${_inUse(scope)}', label: 'In use')),
+            Expanded(
+              child: _Stat(value: '${_inUse(scope)}', label: 'In use'),
+            ),
           ],
         ),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
-                child: _Stat(value: '${_today(scope)}', label: 'Requests today')),
+              child: _Stat(value: '${_today(scope)}', label: 'Requests today'),
+            ),
             const SizedBox(width: 10),
-            Expanded(child: _Stat(value: _earned(scope), label: 'This month')),
+            Expanded(
+              child: _Stat(value: _earned(scope), label: 'This month'),
+            ),
           ],
         ),
         const SizedBox(height: 10),
         FutureBuilder<Map<String, int>>(
           future: _engagement(scope),
           builder: (context, snap) {
-            String v(String k) =>
-                snap.hasData ? '${snap.data![k] ?? 0}' : '—';
+            String v(String k) => snap.hasData ? '${snap.data![k] ?? 0}' : '—';
             return Row(
               children: [
-                Expanded(child: _Stat(value: v('view'), label: 'Views')),
+                Expanded(
+                  child: _Stat(value: v('view'), label: 'Views'),
+                ),
                 const SizedBox(width: 10),
                 Expanded(
-                    child: _Stat(value: v('directions'), label: 'Directions')),
+                  child: _Stat(value: v('directions'), label: 'Directions'),
+                ),
                 const SizedBox(width: 10),
-                Expanded(child: _Stat(value: v('save'), label: 'Saves')),
+                Expanded(
+                  child: _Stat(value: v('save'), label: 'Saves'),
+                ),
               ],
             );
           },
@@ -378,9 +396,13 @@ class _HostTabState extends State<HostTab> {
         const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(child: _Stat(value: _priceText(scope), label: 'Price')),
+            Expanded(
+              child: _Stat(value: _priceText(scope), label: 'Price'),
+            ),
             const SizedBox(width: 10),
-            Expanded(child: _Stat(value: _gunsText(scope), label: 'Guns')),
+            Expanded(
+              child: _Stat(value: _gunsText(scope), label: 'Guns'),
+            ),
           ],
         ),
         const SizedBox(height: 10),
@@ -395,8 +417,9 @@ class _HostTabState extends State<HostTab> {
             key: ValueKey(sel.id),
             charger: sel,
             name: sel.displayName(data.firstName),
-            address:
-            sel.addressTitle.isNotEmpty ? sel.addressTitle : sel.addressSubtitle,
+            address: sel.addressTitle.isNotEmpty
+                ? sel.addressTitle
+                : sel.addressSubtitle,
             onTap: () => widget.onEdit(sel),
             onMap: () => widget.onShowOnMap(sel),
             onDetails: () => widget.onDetails(sel),
@@ -409,8 +432,11 @@ class _HostTabState extends State<HostTab> {
 
 /// Host switch: drivers can send requests to the live chargers.
 class _AcceptingSwitch extends StatelessWidget {
-  const _AcceptingSwitch(
-      {required this.on, required this.live, required this.onChanged});
+  const _AcceptingSwitch({
+    required this.on,
+    required this.live,
+    required this.onChanged,
+  });
 
   final bool on;
   final int live;
@@ -443,8 +469,8 @@ class _AcceptingSwitch extends StatelessWidget {
                   live == 0
                       ? 'Drivers can request once a charger is live'
                       : on
-                          ? 'Drivers can request your free chargers'
-                          : 'Paused: drivers see "Not taking requests"',
+                      ? 'Drivers can request your free chargers'
+                      : 'Paused: drivers see "Not taking requests"',
                   style: PbText.bodySmall.copyWith(fontSize: 13),
                 ),
               ],
@@ -475,8 +501,8 @@ class _Banner extends StatelessWidget {
     final String text = total == 1
         ? (live == 1 ? 'Your charger is live' : 'Your charger is not live yet')
         : (live == total
-        ? 'All $total chargers live'
-        : '$live of $total chargers live');
+              ? 'All $total chargers live'
+              : '$live of $total chargers live');
     return Material(
       color: PbColors.white,
       shape: RoundedRectangleBorder(
@@ -511,8 +537,11 @@ class _Banner extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(LucideIcons.chevronRight,
-                  size: 20, color: PbColors.muted),
+              const Icon(
+                LucideIcons.chevronRight,
+                size: 20,
+                color: PbColors.muted,
+              ),
             ],
           ),
         ),
@@ -598,20 +627,20 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-        FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(
-          value,
-          style: const TextStyle(
-            fontFamily: PbText.family,
-            fontSize: 26,
-              fontWeight: FontWeight.w800,
-            height: 1.1,
-            color: PbColors.ink,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontFamily: PbText.family,
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
+                color: PbColors.ink,
+              ),
+            ),
           ),
-        ),
-        ),
           const SizedBox(height: 2),
           Text(
             label,
